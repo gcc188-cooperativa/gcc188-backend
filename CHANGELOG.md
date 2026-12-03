@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/gcc188-cooperativa/gcc188-backend/compare/gcc188-backend-v0.4.0...gcc188-backend-v0.5.0) (2026-12-03)
+
+
+### Features
+
+* promoção de develop para master (Sprint 3) ([#149](https://github.com/gcc188-cooperativa/gcc188-backend/issues/149)) ([69a679b](https://github.com/gcc188-cooperativa/gcc188-backend/commit/69a679b4d7ccbbfb588b41383954123e3385b523))
+
 ## [0.4.0](https://github.com/gcc188-cooperativa/gcc188-backend/compare/gcc188-backend-v0.3.0...gcc188-backend-v0.4.0) (2026-11-25)
 
 
