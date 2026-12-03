@@ -40,6 +40,50 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
+
+    // Ambivalência Docker/Podman: se não houver socket Docker padrão, tenta o socket do Podman.
+    if (System.getenv("DOCKER_HOST").isNullOrBlank()) {
+        val dockerSocket = file("/var/run/docker.sock")
+        val podmanCandidates = mutableListOf<File>()
+        System.getenv("XDG_RUNTIME_DIR")?.let { podmanCandidates += file("$it/podman/podman.sock") }
+        podmanCandidates += file("/run/podman/podman.sock")
+        file("/run/user").listFiles()?.forEach { u -> podmanCandidates += file("${u.absolutePath}/podman/podman.sock") }
+        val podmanSocket = podmanCandidates.firstOrNull { it.exists() }
+        if (!dockerSocket.exists() && podmanSocket != null) {
+            environment("DOCKER_HOST", "unix://${podmanSocket.absolutePath}")
+            environment("TESTCONTAINERS_RYUK_DISABLED", "true")
+        }
+    }
+}
+
+tasks.jacocoTestReport {
+    reports {
+        xml.required.set(true)
+        csv.required.set(true)
+        html.required.set(true)
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    violationRules {
+        rule {
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.95".toBigDecimal()
+            }
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.95".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
 tasks.bootBuildImage {

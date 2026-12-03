@@ -56,8 +56,8 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
    DTOs e controladores foram escritos à mão (JSON em `snake_case`). Ao publicar o contrato,
    trocar os DTOs pelas interfaces geradas.
 2. **MapStruct (D12)** não usado: mapeamentos manuais (`paraResponse`). **Lombok** adicionado para entidades.
-3. **Spotless/Checkstyle** fora do build; **JaCoCo** só gera relatório (o limite de 70% do RNF-11
-   deve ser ligado quando a suíte crescer).
+3. **Spotless/Checkstyle** fora do build; **JaCoCo** gera relatório e o `check` exige 95% de
+   instruções e linhas (acima do limite de 70% do RNF-11).
 4. **`cpf` e `token_hash`** são `VARCHAR` (não `CHAR`), para o `ddl-auto=validate` do Hibernate.
 5. **A4 (ArchUnit)** não aplicada: entidades de módulos diferentes se associam por JPA
    (pagamento→contrato, despesa→cooperado/contrato), como as chaves estrangeiras exigem.
