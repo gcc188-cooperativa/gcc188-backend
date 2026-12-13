@@ -26,7 +26,7 @@ jobs:
       # action usaria o branch default (`develop`) e o merge não dispararia este
       # workflow — nenhuma tag, release ou imagem seria publicada.
       - id: rp
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
