@@ -1,0 +1,4 @@
+# CODEOWNERS — revisão por padrão (Design §3.4; plano de governança, decisão C2).
+# Hoje há um único mantenedor humano, por isso a proteção não exige aprovação:
+# o CODEOWNERS apenas direciona a revisão. Ver exceção registrada no README/Design.
+* @ArthurValadaresUFLA
