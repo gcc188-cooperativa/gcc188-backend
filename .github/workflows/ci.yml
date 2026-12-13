@@ -3,11 +3,10 @@ on:
   pull_request:
     branches: [develop, master]
   push:
-    branches: [develop]
+    branches: [develop, master]
 
 permissions:
   contents: read
-  packages: write
   security-events: write
 
 jobs:
@@ -24,6 +23,18 @@ jobs:
             echo "PRs para master só podem vir de develop ou do PR de release"; exit 1
           fi
       - uses: wagoid/commitlint-github-action@v6
+
+  titulo-do-pr:
+    name: titulo-do-pr
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build:
     runs-on: ubuntu-latest
@@ -44,6 +55,40 @@ jobs:
           exit-code: '0'
           ignore-unfixed: true
         continue-on-error: true
+
+  # Imagens de desenvolvimento (D4): a cada push em develop, publica
+  # `edge` e `sha-<commit>` no GHCR. Depende do build para não publicar
+  # código quebrado; a release `X.Y.Z` continua no workflow `release.yml`.
+  imagem-edge:
+    name: Publicar imagem edge e sha-<commit>
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Autenticar no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construir e publicar as imagens edge e sha-<commit>
+        env:
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          BP_OCI_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+          BP_OCI_REVISION: ${{ github.sha }}
+          BP_OCI_VERSION: edge
+        run: |
+          ./gradlew bootBuildImage --publishImage -Pversion=edge
+          imagem="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag "$imagem:edge" "$imagem:sha-${GITHUB_SHA::12}"
+          docker push "$imagem:sha-${GITHUB_SHA::12}"
 
   codeql:
     runs-on: ubuntu-latest

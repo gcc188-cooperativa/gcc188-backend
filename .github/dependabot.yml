@@ -1,0 +1,25 @@
+# Atualizações semanais abertas contra `develop` (Git Flow, Design §3.4).
+# Os prefixos casam com o commitlint do repositório (`chore(deps)`/`chore(ci)`).
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    commit-message: { prefix: 'chore(deps)' }
+    groups:
+      gradle: { patterns: ['*'] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    commit-message: { prefix: 'chore(ci)' }
+    groups:
+      actions: { patterns: ['*'] }
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    commit-message: { prefix: 'chore(deps)' }

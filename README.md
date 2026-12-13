@@ -37,9 +37,24 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
 * Autenticação: `ACCESS_TOKEN` (JWT, 15 min), `REFRESH_TOKEN` (rotativo, 7 dias, hash SHA-256 no banco,
   reuso revoga a família), `XSRF-TOKEN` + `X-XSRF-TOKEN`. Bloqueio após 5 falhas por 15 min.
 
+## Releases, imagens e ramos
+
+- **Fluxo:** _Git Flow_ adaptado (Design, cap. 3). `develop` é o branch de integração e
+  o branch padrão no GitHub; `master` recebe somente o PR de promoção de `develop` ou o
+  PR automático do Release Please.
+- **Versões:** o Release Please abre o PR de release a cada push em `master`; ao integrá-lo,
+  cria a tag `vX.Y.Z` (sem prefixo de componente) e a release. As tags históricas usam
+  `gcc188-backend-vX.Y.Z` (até `0.5.0`). O PR de retorno leva a versão e o changelog de
+  volta para `develop` por _merge commit_.
+- **Imagens no GHCR** (`ghcr.io/gcc188-cooperativa/gcc188-backend`):
+  - `edge` e `sha-<commit>`: o CI publica a cada push em `develop`, somente depois do job
+    `build` passar;
+  - `X.Y.Z`: o workflow de release publica quando a tag é criada em `master`;
+  - o pacote está privado enquanto a visibilidade não for alterada (fase 2 do plano).
+
 ## Regras de uso do Git (tarefa #21)
 
-- **Ramos:** _Git Flow_ adaptado (Design, cap. 3) — `master` recebe somente PR de `develop` (ou o PR automático de _release_); trabalho em `feat/*`, `fix/*` e `docs/*`, com PR revisado e _squash merge_. Release Please cria a tag `vX.Y.Z`.
+- **Ramos:** _Git Flow_ adaptado (Design, cap. 3) — `master` recebe somente PR de `develop` (ou o PR automático de _release_); trabalho em `feat/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*`, com PR revisado e _squash merge_ em `develop`. Release Please cria a tag `vX.Y.Z` (ver “Releases, imagens e ramos”).
 - **Commits:** _Conventional Commits_ `tipo(escopo): descrição (RF-xxx-NN)`; o escopo é o módulo (`auth`, `usuarios`, `cooperados`, `clientes`, `contratos`, `pagamentos`, `despesas`, `relatorios`, `shared`, além de `ci`, `deps`, `docs`, `build`, `config`). Ex.: `feat(usuarios): inativar usuário (RF-USR-04)`. Referência sugerida na tarefa: [iuricode/padrões-de-commits](https://github.com/iuricode/padroes-de-commits); adotamos Conventional Commits em vez disso por compatibilidade com commitlint, Release Please e geração automática de changelog.
 - **Pastas:** código e testes em `src/main/` e `src/test/`; migrações versionadas em `src/main/resources/db/migration/`. Documentação de requisitos/design fica em `gcc188-docs`; nada de documento foi inserido neste repositório.
 - **`.gitignore`:** ignora artefatos gerados e arquivos locais para evitar sujeira no repositório e vazamento de segredos.
@@ -48,12 +63,13 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
   - `.idea/`, `.vscode/`, `*.iml`: metadados de IDE/editor, específicos da máquina.
   - `.env`, `.env.*` (exceto `.env.example`), `secrets/`: credenciais e configuração local sensível.
   - `*.log`, `.DS_Store`, `Thumbs.db`: logs e arquivos de sistema operacional.
-- **Verificação:** `lefthook` roda `commit-msg` (commitlint) e `pre-push` (`./gradlew test --tests '*Test' -x jacocoTestReport`); o CI valida PR e gera o _changelog_. O `commitlint.config.js` fixa a lista de escopos alinhada aos módulos acima.
+- **Verificação:** `lefthook` roda `commit-msg` (commitlint) e `pre-push` (`./gradlew test --tests '*Test' -x jacocoTestReport`); o CI valida em PR o commitlint, o título do PR, o `build` (Testcontainers) e o CodeQL, publica as imagens `edge`/`sha-<commit>` em `develop` e o Release Please gera o _changelog_. O `commitlint.config.js` fixa a lista de escopos alinhada aos módulos acima.
 
 ## Desvios e decisões a confirmar
 
-1. **Contrato (D06/D07):** o pacote Maven do repositório `gcc188-api-contract` não existe ainda;
-   DTOs e controladores foram escritos à mão (JSON em `snake_case`). Ao publicar o contrato,
+1. **Contrato (D06/D07):** o pacote Maven do repositório `gcc188-api-contract` ainda não é
+   consumido (fase 3 do plano de governança, após a release do contrato); DTOs e
+   controladores foram escritos à mão (JSON em `snake_case`). Ao publicar o contrato,
    trocar os DTOs pelas interfaces geradas.
 2. **MapStruct (D12)** não usado: mapeamentos manuais (`paraResponse`). **Lombok** adicionado para entidades.
 3. **Spotless/Checkstyle** fora do build; **JaCoCo** gera relatório e o `check` exige 95% de
