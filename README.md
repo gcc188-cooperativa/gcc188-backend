@@ -40,9 +40,8 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
 ## Releases, imagens e ramos
 
 - **Fluxo:** _Git Flow_ adaptado (Design, cap. 3). `develop` é o branch de integração e
-  será o branch padrão no GitHub (a troca é feita na fase 2 do plano de governança);
-  `master` recebe somente o PR de promoção de `develop` ou o PR automático do Release
-  Please.
+  o branch padrão no GitHub; `master` recebe somente o PR de promoção de `develop` ou o
+  PR automático do Release Please.
 - **Versões:** o Release Please abre o PR de release a cada push em `master`; ao integrá-lo,
   cria a tag `vX.Y.Z` (sem prefixo de componente) e a release. As tags históricas usam
   `gcc188-backend-vX.Y.Z` (até `0.5.0`). O PR de retorno leva a versão e o changelog de

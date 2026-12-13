@@ -17,6 +17,9 @@ module.exports = {
       'docs',
       'build',
       'config',
+      // Release Please usa o branch de destino como escopo (`chore(master): release ...`).
+      'master',
+      'release',
     ]],
     'header-max-length': [2, 'always', 100],
   },
