@@ -91,5 +91,10 @@ tasks.bootBuildImage {
     imageName = "ghcr.io/$owner/gcc188-backend:${project.version}"
     environment.put("BP_JVM_VERSION", "25")
     // Inclui o thc, usado pelo healthcheck do Compose (THC_PORT/THC_PATH).
+    // O builder padrão não traz o health-checker; ele é adicionado ao final da ordem.
+    buildpacks = listOf(
+        "urn:cnb:builder:paketo-buildpacks/java",
+        "docker://paketobuildpacks/health-checker:latest",
+    )
     environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
 }
