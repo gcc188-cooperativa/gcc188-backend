@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.1...v0.6.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** adicionar buildpack do health checker ([#167](https://github.com/gcc188-cooperativa/gcc188-backend/issues/167)) ([e1dca31](https://github.com/gcc188-cooperativa/gcc188-backend/commit/e1dca31c775555bbb5117832ec29ff56fb8e2fa4))
+
 ## [0.6.1](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.0...v0.6.1) (2026-12-14)
 
 
