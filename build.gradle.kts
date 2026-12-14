@@ -90,4 +90,6 @@ tasks.bootBuildImage {
     val owner = providers.environmentVariable("GITHUB_REPOSITORY_OWNER").orElse("ORG").get().lowercase()
     imageName = "ghcr.io/$owner/gcc188-backend:${project.version}"
     environment.put("BP_JVM_VERSION", "25")
+    // Inclui o thc, usado pelo healthcheck do Compose (THC_PORT/THC_PATH).
+    environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
 }
