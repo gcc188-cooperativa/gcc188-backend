@@ -50,7 +50,8 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
   - `edge` e `sha-<commit>`: o CI publica a cada push em `develop`, somente depois do job
     `build` passar;
   - `X.Y.Z`: o workflow de release publica quando a tag é criada em `master`;
-  - o pacote está privado enquanto a visibilidade não for alterada (fase 2 do plano).
+  - o pacote é público (leitura anônima de `edge`, `X.Y.Z` e `latest`), conforme a
+    decisão de distribuição do projeto.
 
 ## Regras de uso do Git (tarefa #21)
 
