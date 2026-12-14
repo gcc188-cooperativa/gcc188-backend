@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.0...v0.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** habilitar health checker do Paketo ([#163](https://github.com/gcc188-cooperativa/gcc188-backend/issues/163)) ([aba3a77](https://github.com/gcc188-cooperativa/gcc188-backend/commit/aba3a77c461ea6f6c7f1c0686a9665d0f4813f84))
+
 ## [0.6.0](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.5.0...v0.6.0) (2026-12-13)
 
 
