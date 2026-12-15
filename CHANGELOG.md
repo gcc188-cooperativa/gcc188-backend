@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.2...v0.7.0) (2026-12-15)
+
+
+### Features
+
+* **shared:** consumir contrato OpenAPI gerado (D06/D07) ([#172](https://github.com/gcc188-cooperativa/gcc188-backend/issues/172)) ([68e075a](https://github.com/gcc188-cooperativa/gcc188-backend/commit/68e075a0e625ab20958593198c2aa322d3fb120f))
+
 ## [0.6.2](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.1...v0.6.2) (2026-12-14)
 
 
