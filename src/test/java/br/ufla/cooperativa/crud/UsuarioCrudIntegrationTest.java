@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,7 +85,7 @@ class UsuarioCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void criar_senhaForaDaPolitica_retorna422() throws Exception {
         Map<String, Object> m = novo(emailUnico());
-        m.put("senha", "curta");
+        m.put("senha", "senha1234567");
         mvc.perform(como(post("/api/v1/usuarios"), admin).content(json(m)))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.codigo_regra").value("SENHA_FRACA"));
@@ -298,7 +298,7 @@ class UsuarioCrudIntegrationTest extends IntegrationTestBase {
     void redefinirSenha_retorna204EExigeTrocaNoProximoAcesso() throws Exception {
         long id = idDe(criar(emailUnico()));
         mvc.perform(como(post("/api/v1/usuarios/" + id + "/redefinicao-senha"), admin)
-                        .content("{\"senha\":\"NovaSenhaForte99\"}"))
+                        .content("{\"senha_temporaria\":\"NovaSenhaForte99\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(como(get("/api/v1/usuarios/" + id), admin))
                 .andExpect(jsonPath("$.deve_trocar_senha").value(true));
@@ -307,7 +307,7 @@ class UsuarioCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void redefinirSenha_senhaFraca_retorna422() throws Exception {
         long id = idDe(criar(emailUnico()));
-        mvc.perform(como(post("/api/v1/usuarios/" + id + "/redefinicao-senha"), admin).content("{\"senha\":\"curta\"}"))
+        mvc.perform(como(post("/api/v1/usuarios/" + id + "/redefinicao-senha"), admin).content("{\"senha_temporaria\":\"senha1234567\"}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.codigo_regra").value("SENHA_FRACA"));
     }

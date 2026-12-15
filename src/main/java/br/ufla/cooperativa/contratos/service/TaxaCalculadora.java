@@ -1,6 +1,6 @@
 package br.ufla.cooperativa.contratos.service;
 
-import br.ufla.cooperativa.contratos.TaxaTipo;
+import br.ufla.gcc188.cooperativa.api.model.TaxaTipo;
 import br.ufla.cooperativa.shared.RegraNegocioException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;

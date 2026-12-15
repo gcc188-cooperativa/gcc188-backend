@@ -3,10 +3,12 @@ spring-boot = "4.2.0"          # PD12: fixar a linha 4.x estável vigente no mar
 dependency-management = "1.1.7"
 nimbus = "10.11.1"
 archunit = "1.5.1"
+api-contract = "0.4.0"
 
 [libraries]
 nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+api-contract = { module = "br.ufla.gcc188:cooperativa-api-contract", version.ref = "api-contract" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

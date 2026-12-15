@@ -1,7 +1,7 @@
 package br.ufla.cooperativa.usuarios.service;
 
 import br.ufla.cooperativa.shared.AppProperties;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import br.ufla.cooperativa.usuarios.persistence.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

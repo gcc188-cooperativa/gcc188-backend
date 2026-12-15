@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import jakarta.servlet.http.Cookie;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -92,5 +92,64 @@ class AuthIntegrationTest extends IntegrationTestBase {
         Cli cl = novoCliente(admin);
         Ator cliAtor = cl.ator();
         mvc.perform(como(get("/api/v1/auth/me"), cliAtor)).andExpect(status().isOk());
+    }
+
+    @Test
+    void loginEmailInexistenteRetorna401() throws Exception {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("email", "nao-existe-" + emailUnico());
+        m.put("senha", "qualquer-senha");
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(m)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginBloqueiaAposCincoFalhas() throws Exception {
+        Ator alvo = novoAtor(Papel.ADMINISTRADOR);
+        String email = usuarios.findById(alvo.id()).orElseThrow().getEmail();
+        Map<String, Object> errada = new LinkedHashMap<>();
+        errada.put("email", email);
+        errada.put("senha", "senha-errada");
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(errada)))
+                    .andExpect(status().isUnauthorized());
+        }
+        Map<String, Object> correta = new LinkedHashMap<>();
+        correta.put("email", email);
+        correta.put("senha", senha);
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(correta)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshReutilizadoRevogaFamilia() throws Exception {
+        Map<String, Object> cred = new LinkedHashMap<>();
+        cred.put("email", emailAdmin);
+        cred.put("senha", senha);
+        var login = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(cred)))
+                .andExpect(status().isOk()).andReturn();
+        Cookie refresh = login.getResponse().getCookie("REFRESH_TOKEN");
+        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshCookieSemNomeValidoRetorna401() throws Exception {
+        mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("OUTRO", "x"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshUsuarioInativoRevogaSessoes() throws Exception {
+        Ator alvo = novoAtor(Papel.ADMINISTRADOR);
+        var usuario = usuarios.findById(alvo.id()).orElseThrow();
+        Map<String, Object> cred = new LinkedHashMap<>();
+        cred.put("email", usuario.getEmail());
+        cred.put("senha", senha);
+        var login = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(cred)))
+                .andExpect(status().isOk()).andReturn();
+        Cookie refresh = login.getResponse().getCookie("REFRESH_TOKEN");
+        usuario.setAtivo(false);
+        usuarios.save(usuario);
+        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh)).andExpect(status().isUnauthorized());
     }
 }

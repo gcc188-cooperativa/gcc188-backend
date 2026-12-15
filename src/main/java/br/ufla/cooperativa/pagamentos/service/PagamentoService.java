@@ -1,12 +1,14 @@
 package br.ufla.cooperativa.pagamentos.service;
 
-import br.ufla.cooperativa.contratos.StatusContrato;
 import br.ufla.cooperativa.contratos.service.ContratoService;
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
-import br.ufla.cooperativa.pagamentos.dto.PagamentoDtos.*;
 import br.ufla.cooperativa.pagamentos.persistence.Pagamento;
 import br.ufla.cooperativa.pagamentos.persistence.PagamentoRepository;
 import br.ufla.cooperativa.shared.*;
+import br.ufla.gcc188.cooperativa.api.model.BaixaRequest;
+import br.ufla.gcc188.cooperativa.api.model.ContratoStatus;
+import br.ufla.gcc188.cooperativa.api.model.EstornoRequest;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
+import br.ufla.gcc188.cooperativa.api.model.RepasseRequest;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,17 +33,20 @@ public class PagamentoService {
         this.tempo = tempo;
     }
 
-    private PagamentoResponse paraResponse(Pagamento p) {
-        boolean atraso = p.getStatus() == StatusPagamento.PREVISTO && p.getDataVencimento().isBefore(tempo.hoje());
-        return new PagamentoResponse(p.getId(), p.getContrato().getId(), p.getNumeroParcela(), p.getDataVencimento(),
-                p.getValorBruto(), p.getValorTaxa(), p.getValorLiquido(), p.getStatus(), p.getDataBaixa(),
-                p.getBaixadoPorId(), p.getDataRepasse(), p.getRepassadoPorId(), p.getObservacao(), atraso,
-                p.getVersao(), p.getCriadoEm(), p.getAtualizadoEm());
+    private br.ufla.gcc188.cooperativa.api.model.Pagamento paraResponse(Pagamento p) {
+        boolean atraso = p.getStatus() == PagamentoStatus.PREVISTO && p.getDataVencimento().isBefore(tempo.hoje());
+        return new br.ufla.gcc188.cooperativa.api.model.Pagamento()
+                .id(p.getId()).contratoId(p.getContrato().getId()).numeroParcela(p.getNumeroParcela())
+                .dataVencimento(p.getDataVencimento()).valorBruto(p.getValorBruto()).valorTaxa(p.getValorTaxa())
+                .valorLiquido(p.getValorLiquido()).status(p.getStatus()).emAtraso(atraso)
+                .dataBaixa(p.getDataBaixa()).baixadoPorId(p.getBaixadoPorId()).dataRepasse(p.getDataRepasse())
+                .repassadoPorId(p.getRepassadoPorId()).observacao(p.getObservacao()).versao(p.getVersao())
+                .criadoEm(Modelos.dataHora(p.getCriadoEm())).atualizadoEm(Modelos.dataHora(p.getAtualizadoEm()));
     }
 
     @Transactional(readOnly = true)
-    public Page<PagamentoResponse> listar(Long contratoId, StatusPagamento status, LocalDate de, LocalDate ate,
-            Boolean emAtraso, Ator ator, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Pagamento> listar(Long contratoId, PagamentoStatus status,
+            LocalDate de, LocalDate ate, Boolean emAtraso, Ator ator, Pageable pg) {
         LocalDate hoje = tempo.hoje();
         List<Specification<Pagamento>> f = new ArrayList<>();
         f.add(EscopoDoUsuario.<Pagamento>de(ator, VIA_COOPERADO, VIA_CLIENTE));
@@ -51,7 +56,7 @@ public class PagamentoService {
         if (ate != null) f.add((root, q, cb) -> cb.lessThanOrEqualTo(root.<LocalDate>get("dataVencimento"), ate));
         if (emAtraso != null) {
             f.add((root, q, cb) -> {
-                var atrasado = cb.and(cb.equal(root.get("status"), StatusPagamento.PREVISTO),
+                var atrasado = cb.and(cb.equal(root.get("status"), PagamentoStatus.PREVISTO),
                         cb.lessThan(root.<LocalDate>get("dataVencimento"), hoje));
                 return emAtraso ? atrasado : cb.not(atrasado);
             });
@@ -60,42 +65,36 @@ public class PagamentoService {
     }
 
     @Transactional(readOnly = true)
-    public List<PagamentoResponse> listarDoContrato(Long contratoId, Ator ator) {
-        contratos.carregar(contratoId, ator); // 404 se o contrato estiver fora do escopo
-        return repo.findByContratoIdOrderByNumeroParcela(contratoId).stream().map(this::paraResponse).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public PagamentoResponse buscar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Pagamento buscar(Long id, Ator ator) {
         return paraResponse(carregar(id, ator));
     }
 
     /** RF-PAG-02: PREVISTO para PAGO; só contratos ATIVOS aceitam baixa (RN06). */
     @Transactional
-    public PagamentoResponse baixar(Long id, BaixaRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Pagamento baixar(Long id, BaixaRequest r, Ator ator) {
         Pagamento p = carregar(id, ator);
-        if (p.getContrato().getStatus() != StatusContrato.ATIVO)
+        if (p.getContrato().getStatus() != ContratoStatus.ATIVO)
             throw new ConflitoException("Somente contratos ATIVOS aceitam baixa (RN06)", null);
-        if (p.getStatus() != StatusPagamento.PREVISTO)
+        if (p.getStatus() != PagamentoStatus.PREVISTO)
             throw new ConflitoException("Somente pagamentos PREVISTO aceitam baixa", null);
-        p.setStatus(StatusPagamento.PAGO);
-        p.setDataBaixa(r.dataBaixa());
+        p.setStatus(PagamentoStatus.PAGO);
+        p.setDataBaixa(r.getDataBaixa());
         p.setBaixadoPorId(ator.id());
-        p.setObservacao(r.observacao());
+        p.setObservacao(r.getObservacao());
         repo.saveAndFlush(p);
         return paraResponse(p);
     }
 
     /** RF-PAG-03: PAGO para REPASSADO; o valor repassado é o líquido congelado (RN07). */
     @Transactional
-    public PagamentoResponse repassar(Long id, RepasseRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Pagamento repassar(Long id, RepasseRequest r, Ator ator) {
         Pagamento p = carregar(id, ator);
-        if (p.getStatus() != StatusPagamento.PAGO)
+        if (p.getStatus() != PagamentoStatus.PAGO)
             throw new ConflitoException("O repasse só é permitido sobre pagamento PAGO (RN07)", null);
-        if (r.dataRepasse().isBefore(p.getDataBaixa()))
+        if (r.getDataRepasse().isBefore(p.getDataBaixa()))
             throw new RegraNegocioException("RN07", "data_repasse", "O repasse não pode ser anterior à baixa");
-        p.setStatus(StatusPagamento.REPASSADO);
-        p.setDataRepasse(r.dataRepasse());
+        p.setStatus(PagamentoStatus.REPASSADO);
+        p.setDataRepasse(r.getDataRepasse());
         p.setRepassadoPorId(ator.id());
         repo.saveAndFlush(p);
         return paraResponse(p);
@@ -103,14 +102,14 @@ public class PagamentoService {
 
     /** RF-PAG-04: estorno de baixa ainda não repassada (PAGO para PREVISTO). */
     @Transactional
-    public PagamentoResponse estornar(Long id, EstornoRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Pagamento estornar(Long id, EstornoRequest r, Ator ator) {
         Pagamento p = carregar(id, ator);
-        if (p.getStatus() != StatusPagamento.PAGO)
+        if (p.getStatus() != PagamentoStatus.PAGO)
             throw new ConflitoException("Somente baixas ainda não repassadas podem ser estornadas", null);
-        p.setStatus(StatusPagamento.PREVISTO);
+        p.setStatus(PagamentoStatus.PREVISTO);
         p.setDataBaixa(null);
         p.setBaixadoPorId(null);
-        p.setObservacao(r.justificativa().trim());
+        p.setObservacao(r.getJustificativa().trim());
         repo.saveAndFlush(p);
         return paraResponse(p);
     }

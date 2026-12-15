@@ -1,9 +1,9 @@
 package br.ufla.cooperativa.contratos.persistence;
 
 import br.ufla.cooperativa.clientes.persistence.Cliente;
-import br.ufla.cooperativa.contratos.Modalidade;
-import br.ufla.cooperativa.contratos.StatusContrato;
-import br.ufla.cooperativa.contratos.TaxaTipo;
+import br.ufla.gcc188.cooperativa.api.model.Modalidade;
+import br.ufla.gcc188.cooperativa.api.model.ContratoStatus;
+import br.ufla.gcc188.cooperativa.api.model.TaxaTipo;
 import br.ufla.cooperativa.cooperados.persistence.Cooperado;
 import br.ufla.cooperativa.shared.EntidadeAuditavel;
 import jakarta.persistence.*;
@@ -65,7 +65,7 @@ public class Contrato extends EntidadeAuditavel {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private StatusContrato status;
+    private ContratoStatus status;
 
     @Column(name = "motivo_reprovacao", length = 300)
     private String motivoReprovacao;

@@ -4,12 +4,16 @@ import br.ufla.cooperativa.contratos.persistence.Contrato;
 import br.ufla.cooperativa.contratos.persistence.ContratoRepository;
 import br.ufla.cooperativa.cooperados.persistence.Cooperado;
 import br.ufla.cooperativa.cooperados.persistence.CooperadoRepository;
-import br.ufla.cooperativa.despesas.CategoriaDespesa;
-import br.ufla.cooperativa.despesas.OrigemDespesa;
-import br.ufla.cooperativa.despesas.dto.DespesaDtos.*;
 import br.ufla.cooperativa.despesas.persistence.Despesa;
 import br.ufla.cooperativa.despesas.persistence.DespesaRepository;
 import br.ufla.cooperativa.shared.*;
+import br.ufla.gcc188.cooperativa.api.model.Categoria;
+import br.ufla.gcc188.cooperativa.api.model.DespesaAtualizacao;
+import br.ufla.gcc188.cooperativa.api.model.DespesaEntrada;
+import br.ufla.gcc188.cooperativa.api.model.DespesaTotais;
+import br.ufla.gcc188.cooperativa.api.model.Origem;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
+import br.ufla.gcc188.cooperativa.api.model.TotalPorCategoria;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -37,28 +41,33 @@ public class DespesaService {
         this.contratos = contratos;
     }
 
-    public static DespesaResponse paraResponse(Despesa d) {
-        return new DespesaResponse(d.getId(), d.getOrigem(), d.getCategoria(), d.getDescricao(), d.getValor(),
-                d.getDataDespesa(), d.getCooperado() == null ? null : d.getCooperado().getId(),
-                d.getContrato() == null ? null : d.getContrato().getId(), d.getRegistradoPorId(), d.getVersao(),
-                d.getCriadoEm(), d.getAtualizadoEm());
+    public static br.ufla.gcc188.cooperativa.api.model.Despesa paraResponse(Despesa d) {
+        return new br.ufla.gcc188.cooperativa.api.model.Despesa()
+                .id(d.getId()).origem(d.getOrigem()).categoria(d.getCategoria()).descricao(d.getDescricao())
+                .valor(d.getValor()).dataDespesa(d.getDataDespesa())
+                .cooperadoId(d.getCooperado() == null ? null : d.getCooperado().getId())
+                .contratoId(d.getContrato() == null ? null : d.getContrato().getId())
+                .registradoPorId(d.getRegistradoPorId()).versao(d.getVersao())
+                .criadoEm(Modelos.dataHora(d.getCriadoEm())).atualizadoEm(Modelos.dataHora(d.getAtualizadoEm()));
     }
 
     @Transactional
-    public DespesaResponse registrar(DespesaRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Despesa registrar(DespesaEntrada r, Ator ator) {
         Despesa d = new Despesa();
-        aplicar(d, r, ator);
+        aplicar(d, r.getOrigem(), r.getCategoria(), r.getDescricao(), r.getValor(), r.getDataDespesa(),
+                r.getCooperadoId(), r.getContratoId(), ator);
         d.setRegistradoPorId(ator.id());
         repo.save(d);
         return paraResponse(d);
     }
 
     @Transactional
-    public DespesaResponse atualizar(Long id, DespesaRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Despesa atualizar(Long id, DespesaAtualizacao r, Ator ator) {
         Despesa d = carregar(id, ator);
-        if (r.versao() == null) throw new RequisicaoInvalidaException("O campo versao é obrigatório");
-        if (!r.versao().equals(d.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
-        aplicar(d, r, ator);
+        if (r.getVersao() == null) throw new RequisicaoInvalidaException("O campo versao é obrigatório");
+        if (!r.getVersao().equals(d.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
+        aplicar(d, r.getOrigem(), r.getCategoria(), r.getDescricao(), r.getValor(), r.getDataDespesa(),
+                r.getCooperadoId(), r.getContratoId(), ator);
         repo.saveAndFlush(d);
         return paraResponse(d);
     }
@@ -69,30 +78,32 @@ public class DespesaService {
     }
 
     @Transactional(readOnly = true)
-    public DespesaResponse buscar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Despesa buscar(Long id, Ator ator) {
         return paraResponse(carregar(id, ator));
     }
 
     @Transactional(readOnly = true)
-    public Page<DespesaResponse> listar(OrigemDespesa origem, CategoriaDespesa categoria, Long cooperadoId,
-            LocalDate de, LocalDate ate, Ator ator, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Despesa> listar(Origem origem, Categoria categoria,
+            Long cooperadoId, LocalDate de, LocalDate ate, Ator ator, Pageable pg) {
         return repo.findAll(filtros(origem, categoria, cooperadoId, de, ate, ator), pg).map(DespesaService::paraResponse);
     }
 
     /** RF-DSP-05: totais por categoria e período (agregação em memória sobre o conjunto filtrado). */
     @Transactional(readOnly = true)
-    public TotaisDespesaResponse totais(OrigemDespesa origem, LocalDate de, LocalDate ate, Ator ator) {
-        Map<CategoriaDespesa, BigDecimal> mapa = new EnumMap<>(CategoriaDespesa.class);
+    public DespesaTotais totais(Origem origem, Categoria categoria, Long cooperadoId, LocalDate de, LocalDate ate,
+            Ator ator) {
+        Map<Categoria, BigDecimal> mapa = new EnumMap<>(Categoria.class);
         BigDecimal total = BigDecimal.ZERO;
-        for (Despesa d : repo.findAll(filtros(origem, null, null, de, ate, ator))) {
+        for (Despesa d : repo.findAll(filtros(origem, categoria, cooperadoId, de, ate, ator))) {
             mapa.merge(d.getCategoria(), d.getValor(), BigDecimal::add);
             total = total.add(d.getValor());
         }
-        List<TotalCategoria> lista = mapa.entrySet().stream().map(e -> new TotalCategoria(e.getKey(), e.getValue())).toList();
-        return new TotaisDespesaResponse(lista, total);
+        List<TotalPorCategoria> lista = mapa.entrySet().stream()
+                .map(e -> new TotalPorCategoria().categoria(e.getKey()).total(e.getValue())).toList();
+        return new DespesaTotais().totalGeral(total).porCategoria(lista);
     }
 
-    private Specification<Despesa> filtros(OrigemDespesa origem, CategoriaDespesa categoria, Long cooperadoId,
+    private Specification<Despesa> filtros(Origem origem, Categoria categoria, Long cooperadoId,
             LocalDate de, LocalDate ate, Ator ator) {
         List<Specification<Despesa>> f = new ArrayList<>();
         f.add(EscopoDoUsuario.<Despesa>de(ator, VIA_COOPERADO, null));
@@ -112,10 +123,10 @@ public class DespesaService {
     }
 
     /** RN08: coerência entre origem, cooperado e contrato; o motorista só lança despesas próprias (RN10). */
-    private void aplicar(Despesa d, DespesaRequest r, Ator ator) {
-        Long cooperadoId = r.cooperadoId();
+    private void aplicar(Despesa d, Origem origem, Categoria categoria, String descricao, BigDecimal valor,
+            LocalDate dataDespesa, Long cooperadoId, Long contratoId, Ator ator) {
         if (ator.is(Papel.MOTORISTA)) {
-            if (r.origem() != OrigemDespesa.COOPERADO)
+            if (origem != Origem.COOPERADO)
                 throw new AccessDeniedException("O motorista só lança despesas de origem COOPERADO");
             if (cooperadoId != null && !cooperadoId.equals(ator.vinculo()))
                 throw new AccessDeniedException("O motorista só lança despesas próprias");
@@ -123,28 +134,28 @@ public class DespesaService {
         }
         Cooperado coop = null;
         Contrato contrato = null;
-        if (r.origem() == OrigemDespesa.COOPERATIVA) {
+        if (origem == Origem.COOPERATIVA) {
             if (cooperadoId != null)
                 throw new RegraNegocioException("RN08", "cooperado_id", "Despesa da cooperativa não tem cooperado");
-            if (r.contratoId() != null)
+            if (contratoId != null)
                 throw new RegraNegocioException("RN08", "contrato_id", "Despesa da cooperativa não tem contrato");
         } else {
             if (cooperadoId == null)
                 throw new RegraNegocioException("RN08", "cooperado_id", "Despesa de cooperado exige o cooperado");
             coop = cooperados.findById(cooperadoId)
                     .orElseThrow(() -> new RegraNegocioException("RN08", "cooperado_id", "Cooperado não encontrado"));
-            if (r.contratoId() != null) {
-                contrato = contratos.findById(r.contratoId())
+            if (contratoId != null) {
+                contrato = contratos.findById(contratoId)
                         .orElseThrow(() -> new RegraNegocioException("RN08", "contrato_id", "Contrato não encontrado"));
                 if (!contrato.getCooperado().getId().equals(coop.getId()))
                     throw new RegraNegocioException("RN08", "contrato_id", "O contrato deve pertencer ao cooperado");
             }
         }
-        d.setOrigem(r.origem());
-        d.setCategoria(r.categoria());
-        d.setDescricao(r.descricao().trim());
-        d.setValor(r.valor());
-        d.setDataDespesa(r.dataDespesa());
+        d.setOrigem(origem);
+        d.setCategoria(categoria);
+        d.setDescricao(descricao.trim());
+        d.setValor(valor);
+        d.setDataDespesa(dataDespesa);
         d.setCooperado(coop);
         d.setContrato(contrato);
     }

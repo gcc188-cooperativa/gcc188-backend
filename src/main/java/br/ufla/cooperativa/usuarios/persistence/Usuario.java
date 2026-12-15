@@ -1,7 +1,7 @@
 package br.ufla.cooperativa.usuarios.persistence;
 
 import br.ufla.cooperativa.shared.EntidadeAuditavel;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import jakarta.persistence.*;
 import java.time.Instant;
 import lombok.Getter;

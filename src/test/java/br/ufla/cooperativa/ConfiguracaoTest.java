@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.ufla.cooperativa.shared.AppProperties;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import br.ufla.cooperativa.usuarios.persistence.UsuarioRepository;
 import br.ufla.cooperativa.usuarios.service.AdministradorInicial;
 import br.ufla.cooperativa.usuarios.service.UsuarioService;

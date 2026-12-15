@@ -2,7 +2,7 @@ package br.ufla.cooperativa;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.ufla.cooperativa.contratos.Modalidade;
+import br.ufla.gcc188.cooperativa.api.model.Modalidade;
 import br.ufla.cooperativa.contratos.service.Parcelamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;

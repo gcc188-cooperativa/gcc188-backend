@@ -1,25 +1,29 @@
 package br.ufla.cooperativa.despesas.web;
 
-import br.ufla.cooperativa.despesas.CategoriaDespesa;
-import br.ufla.cooperativa.despesas.OrigemDespesa;
-import br.ufla.cooperativa.despesas.dto.DespesaDtos.*;
 import br.ufla.cooperativa.despesas.service.DespesaService;
 import br.ufla.cooperativa.shared.*;
-import jakarta.validation.Valid;
+import br.ufla.gcc188.cooperativa.api.DespesasApi;
+import br.ufla.gcc188.cooperativa.api.model.Categoria;
+import br.ufla.gcc188.cooperativa.api.model.Despesa;
+import br.ufla.gcc188.cooperativa.api.model.DespesaAtualizacao;
+import br.ufla.gcc188.cooperativa.api.model.DespesaEntrada;
+import br.ufla.gcc188.cooperativa.api.model.DespesaPagina;
+import br.ufla.gcc188.cooperativa.api.model.DespesaTotais;
+import br.ufla.gcc188.cooperativa.api.model.Origem;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.Map;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/despesas")
+@RequestMapping("/api/v1")
 @PreAuthorize("hasAnyRole('ADMINISTRADOR','FINANCEIRO','MOTORISTA')")
-public class DespesaController {
+public class DespesaController implements DespesasApi {
     private static final Map<String, String> ORDENAVEIS = Map.of("id", "id", "data_despesa", "dataDespesa",
             "valor", "valor", "categoria", "categoria");
     private final DespesaService service;
@@ -28,50 +32,44 @@ public class DespesaController {
         this.service = service;
     }
 
-    @PostMapping
-    public ResponseEntity<DespesaResponse> registrar(@Valid @RequestBody DespesaRequest r, @AuthenticationPrincipal Ator ator) {
-        DespesaResponse d = service.registrar(r, ator);
-        return ResponseEntity.created(URI.create("/api/v1/despesas/" + d.id())).body(d);
+    private static DespesaPagina pagina(Page<Despesa> p) {
+        return new DespesaPagina().content(p.getContent()).page(p.getNumber()).size(p.getSize())
+                .totalElements(p.getTotalElements()).totalPages(p.getTotalPages());
     }
 
-    @GetMapping
-    public PaginaResponse<DespesaResponse> listar(
-            @RequestParam(name = "origem", required = false) OrigemDespesa origem,
-            @RequestParam(name = "categoria", required = false) CategoriaDespesa categoria,
-            @RequestParam(name = "cooperado_id", required = false) Long cooperadoId,
-            @RequestParam(name = "data_de", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
-            @RequestParam(name = "data_ate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "20") int size,
-            @RequestParam(name = "sort", required = false) String sort,
-            @AuthenticationPrincipal Ator ator) {
-        var pg = Paginacao.de(page, size, sort, ORDENAVEIS, Sort.by(Sort.Direction.DESC, "dataDespesa").and(Sort.by("id")));
-        return PaginaResponse.de(service.listar(origem, categoria, cooperadoId, de, ate, ator, pg));
+    @Override
+    public ResponseEntity<Despesa> registrarDespesa(DespesaEntrada r) {
+        Despesa d = service.registrar(r, Ator.atual());
+        return ResponseEntity.created(URI.create("/api/v1/despesas/" + d.getId())).body(d);
     }
 
-    @GetMapping("/totais")
-    public TotaisDespesaResponse totais(
-            @RequestParam(name = "origem", required = false) OrigemDespesa origem,
-            @RequestParam(name = "data_de", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
-            @RequestParam(name = "data_ate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
-            @AuthenticationPrincipal Ator ator) {
-        return service.totais(origem, de, ate, ator);
+    @Override
+    public ResponseEntity<DespesaPagina> listarDespesas(Origem origem, Categoria categoria, Long cooperadoId,
+            LocalDate dataDe, LocalDate dataAte, Integer page, Integer size, String sort) {
+        var pg = Paginacao.de(page == null ? 0 : page, size == null ? 20 : size, sort, ORDENAVEIS,
+                Sort.by(Sort.Direction.DESC, "dataDespesa").and(Sort.by("id")));
+        return ResponseEntity.ok(pagina(service.listar(origem, categoria, cooperadoId, dataDe, dataAte, Ator.atual(), pg)));
     }
 
-    @GetMapping("/{id}")
-    public DespesaResponse buscar(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.buscar(id, ator);
+    @Override
+    public ResponseEntity<DespesaTotais> totalizarDespesas(Origem origem, Categoria categoria, Long cooperadoId,
+            LocalDate dataDe, LocalDate dataAte) {
+        return ResponseEntity.ok(service.totais(origem, categoria, cooperadoId, dataDe, dataAte, Ator.atual()));
     }
 
-    @PutMapping("/{id}")
-    public DespesaResponse atualizar(@PathVariable("id") Long id, @Valid @RequestBody DespesaRequest r,
-            @AuthenticationPrincipal Ator ator) {
-        return service.atualizar(id, r, ator);
+    @Override
+    public ResponseEntity<Despesa> obterDespesa(Long id) {
+        return ResponseEntity.ok(service.buscar(id, Ator.atual()));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        service.excluir(id, ator);
+    @Override
+    public ResponseEntity<Despesa> atualizarDespesa(Long id, DespesaAtualizacao r) {
+        return ResponseEntity.ok(service.atualizar(id, r, Ator.atual()));
+    }
+
+    @Override
+    public ResponseEntity<Void> excluirDespesa(Long id) {
+        service.excluir(id, Ator.atual());
         return ResponseEntity.noContent().build();
     }
 }

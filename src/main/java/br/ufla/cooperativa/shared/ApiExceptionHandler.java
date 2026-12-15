@@ -3,6 +3,7 @@ package br.ufla.cooperativa.shared;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -54,6 +55,18 @@ public class ApiExceptionHandler {
         ex.getBindingResult().getFieldErrors().forEach(f -> campos.add(Map.of(
                 "campo", snake(f.getField()),
                 "mensagem", f.getDefaultMessage() == null ? "inválido" : f.getDefaultMessage())));
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", "Há campos inválidos", null, campos);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ProblemDetail> validacaoParametros(ConstraintViolationException ex) {
+        List<Map<String, String>> campos = new ArrayList<>();
+        for (var v : ex.getConstraintViolations()) {
+            String caminho = v.getPropertyPath().toString();
+            String nome = caminho.contains(".") ? caminho.substring(caminho.lastIndexOf('.') + 1) : caminho;
+            campos.add(Map.of("campo", snake(nome),
+                    "mensagem", v.getMessage() == null ? "inválido" : v.getMessage()));
+        }
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", "Há campos inválidos", null, campos);
     }
 

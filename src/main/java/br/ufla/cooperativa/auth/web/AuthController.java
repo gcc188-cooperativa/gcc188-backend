@@ -1,18 +1,24 @@
 package br.ufla.cooperativa.auth.web;
 
-import br.ufla.cooperativa.auth.dto.AuthDtos.*;
 import br.ufla.cooperativa.auth.service.AuthService;
 import br.ufla.cooperativa.auth.service.AuthService.Sessao;
 import br.ufla.cooperativa.shared.Ator;
+import br.ufla.gcc188.cooperativa.api.AutenticacaoApi;
+import br.ufla.gcc188.cooperativa.api.model.AlterarSenhaRequest;
+import br.ufla.gcc188.cooperativa.api.model.LoginRequest;
+import br.ufla.gcc188.cooperativa.api.model.SessaoUsuario;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @RestController
-@RequestMapping("/api/v1/auth")
-public class AuthController {
+@RequestMapping("/api/v1")
+public class AuthController implements AutenticacaoApi {
     private final AuthService service;
     private final CookiesDeSessao cookies;
 
@@ -21,43 +27,56 @@ public class AuthController {
         this.cookies = cookies;
     }
 
-    @PostMapping("/login")
-    public MeResponse login(@Valid @RequestBody LoginRequest r, HttpServletResponse resp) {
-        Sessao s = service.login(r.email(), r.senha());
-        cookies.emitir(resp, s);
-        return s.usuario();
+    @Override
+    public ResponseEntity<Void> alterarSenha(AlterarSenhaRequest r) {
+        Sessao s = service.alterarSenha(Ator.atual(), r.getSenhaAtual(), r.getNovaSenha());
+        cookies.emitir(resposta(), s);
+        return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/refresh")
-    public MeResponse refresh(@CookieValue(name = CookiesDeSessao.REFRESH, required = false) String refresh,
-            HttpServletResponse resp) {
+    @Override
+    public ResponseEntity<Void> encerrarSessao() {
+        service.sair(Ator.atual().id());
+        cookies.limpar(resposta());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<SessaoUsuario> login(LoginRequest r) {
+        Sessao s = service.login(r.getEmail(), r.getSenha());
+        cookies.emitir(resposta(), s);
+        return ResponseEntity.ok(s.usuario());
+    }
+
+    @Override
+    public ResponseEntity<SessaoUsuario> obterSessao() {
+        return ResponseEntity.ok(service.me(Ator.atual()));
+    }
+
+    @Override
+    public ResponseEntity<SessaoUsuario> renovarSessao() {
         try {
-            Sessao s = service.renovar(refresh);
-            cookies.emitir(resp, s);
-            return s.usuario();
+            Sessao s = service.renovar(lerCookie(CookiesDeSessao.REFRESH));
+            cookies.emitir(resposta(), s);
+            return ResponseEntity.ok(s.usuario());
         } catch (RuntimeException e) {
-            cookies.limpar(resp);
+            cookies.limpar(resposta());
             throw e;
         }
     }
 
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@AuthenticationPrincipal Ator ator, HttpServletResponse resp) {
-        service.sair(ator.id());
-        cookies.limpar(resp);
-        return ResponseEntity.noContent().build();
+    private static HttpServletRequest requisicao() {
+        return ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
     }
 
-    @GetMapping("/me")
-    public MeResponse me(@AuthenticationPrincipal Ator ator) {
-        return service.me(ator);
+    private static HttpServletResponse resposta() {
+        return ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getResponse();
     }
 
-    @PostMapping("/alterar-senha")
-    public ResponseEntity<Void> alterarSenha(@Valid @RequestBody AlterarSenhaRequest r,
-            @AuthenticationPrincipal Ator ator, HttpServletResponse resp) {
-        Sessao s = service.alterarSenha(ator, r.senhaAtual(), r.novaSenha());
-        cookies.emitir(resp, s);
-        return ResponseEntity.noContent().build();
+    private static String lerCookie(String nome) {
+        Cookie[] cs = requisicao().getCookies();
+        if (cs == null) return null;
+        for (Cookie c : cs) if (nome.equals(c.getName()) && !c.getValue().isBlank()) return c.getValue();
+        return null;
     }
 }

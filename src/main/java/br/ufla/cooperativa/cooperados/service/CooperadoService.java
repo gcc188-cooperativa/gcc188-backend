@@ -1,11 +1,13 @@
 package br.ufla.cooperativa.cooperados.service;
 
-import br.ufla.cooperativa.cooperados.dto.CooperadoDtos.*;
 import br.ufla.cooperativa.cooperados.persistence.Cooperado;
 import br.ufla.cooperativa.cooperados.persistence.CooperadoRepository;
 import br.ufla.cooperativa.shared.*;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.service.UsuarioService;
+import br.ufla.gcc188.cooperativa.api.model.CooperadoCriacao;
+import br.ufla.gcc188.cooperativa.api.model.CooperadoDados;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -24,30 +26,33 @@ public class CooperadoService {
         this.usuarios = usuarios;
     }
 
-    public static CooperadoResponse paraResponse(Cooperado c) {
-        return new CooperadoResponse(c.getId(), c.getUsuarioId(), c.getMatricula(), c.getNome(), c.getCpf(),
-                c.getTelefone(), c.getDataIngresso(), c.isAtivo(), c.getCriadoEm(), c.getAtualizadoEm());
+    public static br.ufla.gcc188.cooperativa.api.model.Cooperado paraResponse(Cooperado c) {
+        return new br.ufla.gcc188.cooperativa.api.model.Cooperado()
+                .id(c.getId()).usuarioId(c.getUsuarioId()).matricula(c.getMatricula()).nome(c.getNome())
+                .cpf(c.getCpf()).telefone(c.getTelefone()).dataIngresso(c.getDataIngresso()).ativo(c.isAtivo())
+                .criadoEm(Modelos.dataHora(c.getCriadoEm())).atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()));
     }
 
     /** RF-COO-01: cooperado e usuário MOTORISTA em uma única transação (RN14, RNF-05). */
     @Transactional
-    public CooperadoResponse cadastrar(CadastrarCooperadoRequest r) {
-        validarCpf(r.cpf());
-        if (repo.existsByMatricula(r.matricula())) throw new ConflitoException("Matrícula já cadastrada", "matricula");
-        if (repo.existsByCpf(r.cpf())) throw new ConflitoException("CPF já cadastrado", "cpf");
-        Usuario u = usuarios.criarInterno(r.nome(), r.emailEfetivo(), r.senhaEfetivo(), Papel.MOTORISTA);
+    public br.ufla.gcc188.cooperativa.api.model.Cooperado cadastrar(CooperadoCriacao r) {
+        validarCpf(r.getCpf());
+        if (repo.existsByMatricula(r.getMatricula())) throw new ConflitoException("Matrícula já cadastrada", "matricula");
+        if (repo.existsByCpf(r.getCpf())) throw new ConflitoException("CPF já cadastrado", "cpf");
+        Usuario u = usuarios.criarInterno(r.getNome(), r.getUsuario().getEmail(), r.getUsuario().getSenha(), Papel.MOTORISTA);
         Cooperado c = new Cooperado();
         c.setUsuarioId(u.getId());
-        c.setMatricula(r.matricula().trim());
-        c.setNome(r.nome().trim());
-        c.setCpf(r.cpf());
-        c.setTelefone(r.telefone());
-        c.setDataIngresso(r.dataIngresso());
+        c.setMatricula(r.getMatricula().trim());
+        c.setNome(r.getNome().trim());
+        c.setCpf(r.getCpf());
+        c.setTelefone(r.getTelefone());
+        c.setDataIngresso(r.getDataIngresso());
         return paraResponse(repo.save(c));
     }
 
     @Transactional(readOnly = true)
-    public Page<CooperadoResponse> listar(String nome, String matricula, Boolean ativo, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Cooperado> listar(String nome, String matricula, Boolean ativo,
+            Pageable pg) {
         List<Specification<Cooperado>> f = new ArrayList<>();
         if (nome != null && !nome.isBlank())
             f.add((root, q, cb) -> cb.like(cb.lower(root.get("nome")), "%" + nome.trim().toLowerCase() + "%"));
@@ -57,27 +62,27 @@ public class CooperadoService {
     }
 
     @Transactional(readOnly = true)
-    public CooperadoResponse buscar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Cooperado buscar(Long id, Ator ator) {
         if (ator.is(Papel.MOTORISTA) && !id.equals(ator.vinculo())) throw naoEncontrado();
         return paraResponse(exigir(id));
     }
 
     @Transactional
-    public CooperadoResponse atualizar(Long id, AtualizarCooperadoRequest r) {
-        validarCpf(r.cpf());
+    public br.ufla.gcc188.cooperativa.api.model.Cooperado atualizar(Long id, CooperadoDados r) {
+        validarCpf(r.getCpf());
         Cooperado c = exigir(id);
-        if (repo.existsByMatriculaAndIdNot(r.matricula(), id)) throw new ConflitoException("Matrícula já cadastrada", "matricula");
-        if (repo.existsByCpfAndIdNot(r.cpf(), id)) throw new ConflitoException("CPF já cadastrado", "cpf");
-        c.setMatricula(r.matricula().trim());
-        c.setNome(r.nome().trim());
-        c.setCpf(r.cpf());
-        c.setTelefone(r.telefone());
-        c.setDataIngresso(r.dataIngresso());
+        if (repo.existsByMatriculaAndIdNot(r.getMatricula(), id)) throw new ConflitoException("Matrícula já cadastrada", "matricula");
+        if (repo.existsByCpfAndIdNot(r.getCpf(), id)) throw new ConflitoException("CPF já cadastrado", "cpf");
+        c.setMatricula(r.getMatricula().trim());
+        c.setNome(r.getNome().trim());
+        c.setCpf(r.getCpf());
+        c.setTelefone(r.getTelefone());
+        c.setDataIngresso(r.getDataIngresso());
         return paraResponse(repo.saveAndFlush(c));
     }
 
     @Transactional
-    public CooperadoResponse alterarSituacao(Long id, boolean ativo) {
+    public br.ufla.gcc188.cooperativa.api.model.Cooperado alterarSituacao(Long id, boolean ativo) {
         Cooperado c = exigir(id);
         c.setAtivo(ativo);
         return paraResponse(repo.saveAndFlush(c));

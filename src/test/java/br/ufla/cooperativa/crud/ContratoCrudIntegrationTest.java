@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -76,9 +76,8 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern("/api/v1/contratos/\\d+")))
                 .andExpect(jsonPath("$.status").value("RASCUNHO"))
-                .andExpect(jsonPath("$.cooperado.id").value(coop.id()))
-                .andExpect(jsonPath("$.cooperado.nome").value("Motorista Teste"))
-                .andExpect(jsonPath("$.cliente.id").value(cli.id()))
+                .andExpect(jsonPath("$.cooperado_id").value(coop.id()))
+                .andExpect(jsonPath("$.cliente_id").value(cli.id()))
                 .andExpect(jsonPath("$.valor_total").value(6000.0))
                 .andExpect(jsonPath("$.criado_por_id").value(mot.id()))
                 .andExpect(jsonPath("$.aprovado_por_id").value(org.hamcrest.Matchers.nullValue()))
@@ -96,7 +95,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     void criar_contratoUnico_retorna201ComUmaParcela() throws Exception {
         Map<String, Object> m = corpoContrato(coop, cli);
         m.put("modalidade", "UNICO");
-        m.remove("num_parcelas");
+        m.put("num_parcelas", 1);
         m.remove("dia_vencimento");
         mvc.perform(como(post("/api/v1/contratos"), mot).content(json(m)))
                 .andExpect(status().isCreated())
@@ -222,6 +221,49 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("dia_vencimento")));
     }
 
+
+    @Test
+    void criar_cooperadoInexistente_retorna422RN01() throws Exception {
+        Map<String, Object> m = corpoContrato(coop, cli);
+        m.put("cooperado_id", 999999999L);
+        mvc.perform(como(post("/api/v1/contratos"), admin).content(json(m)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN01"))
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("cooperado_id")));
+    }
+
+    @Test
+    void criar_valorTotalInsuficienteParaParcelas_retorna422RN05() throws Exception {
+        Map<String, Object> m = corpoContrato(coop, cli);
+        m.put("valor_total", new BigDecimal("0.01"));
+        long id = idDe(corpo(mvc.perform(como(post("/api/v1/contratos"), mot).content(json(m)))
+                .andExpect(status().isCreated())));
+        mvc.perform(como(post("/api/v1/contratos/" + id + "/submissao"), mot))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN05"))
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("valor_total")));
+    }
+
+    @Test
+    void submeter_aposInativarCooperado_retorna422RN13() throws Exception {
+        long id = idDe(criarRascunho(mot));
+        mvc.perform(como(patch("/api/v1/cooperados/" + coop.id() + "/situacao"), admin).content("{\"ativo\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(como(post("/api/v1/contratos/" + id + "/submissao"), mot))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN13"));
+    }
+
+    @Test
+    void submeter_aposInativarCliente_retorna422RN13() throws Exception {
+        long id = idDe(criarRascunho(mot));
+        mvc.perform(como(patch("/api/v1/clientes/" + cli.id() + "/situacao"), admin).content("{\"ativo\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(como(post("/api/v1/contratos/" + id + "/submissao"), mot))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN13"));
+    }
+
     // =================================================================== READ (RF-CTR-08 e RF-CTR-09)
 
     @Test
@@ -287,7 +329,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
         mvc.perform(como(get("/api/v1/contratos"), mot))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total_elements").value(1))
-                .andExpect(jsonPath("$.content[*].cooperando.id", everyItem(equalTo((int) coop.id()))));
+                .andExpect(jsonPath("$.content[*].cooperado_id", everyItem(equalTo((int) coop.id()))));
     }
 
     @Test
@@ -296,9 +338,18 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
         mvc.perform(como(get("/api/v1/contratos"), cli.ator()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total_elements").value(1))
-                .andExpect(jsonPath("$.content[0].cliente.id").value(cli.id()));
+                .andExpect(jsonPath("$.content[0].cliente_id").value(cli.id()));
         mvc.perform(como(get("/api/v1/contratos"), novoCliente(admin).ator()))
                 .andExpect(jsonPath("$.total_elements").value(0));
+    }
+
+    @Test
+    void listar_filtraPorCliente() throws Exception {
+        criarRascunho(mot);
+        mvc.perform(como(get("/api/v1/contratos?cliente_id=" + cli.id()), admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total_elements").value(1))
+                .andExpect(jsonPath("$.content[0].cliente_id").value(cli.id()));
     }
 
     @Test
@@ -360,7 +411,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
         m.put("cliente_id", outroCli.id());
         mvc.perform(como(put("/api/v1/contratos/" + id), mot).content(json(m)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cliente.id").value(outroCli.id()));
+                .andExpect(jsonPath("$.cliente_id").value(outroCli.id()));
     }
 
     @Test

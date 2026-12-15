@@ -1,6 +1,6 @@
 package br.ufla.cooperativa.contratos.service;
 
-import br.ufla.cooperativa.contratos.Modalidade;
+import br.ufla.gcc188.cooperativa.api.model.Modalidade;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;

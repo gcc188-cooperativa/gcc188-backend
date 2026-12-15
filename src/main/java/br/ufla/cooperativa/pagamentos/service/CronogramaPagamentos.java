@@ -4,7 +4,7 @@ import br.ufla.cooperativa.contratos.persistence.Contrato;
 import br.ufla.cooperativa.contratos.service.Parcelamento;
 import br.ufla.cooperativa.contratos.service.TaxaCalculadora;
 import br.ufla.cooperativa.contratos.service.TaxaCalculadora.Valores;
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import br.ufla.cooperativa.pagamentos.persistence.Pagamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,7 +29,7 @@ public class CronogramaPagamentos {
             p.setValorBruto(brutos.get(i));
             p.setValorTaxa(v.taxa());
             p.setValorLiquido(v.liquido());
-            p.setStatus(StatusPagamento.PREVISTO);
+            p.setStatus(PagamentoStatus.PREVISTO);
             r.add(p);
         }
         return r;

@@ -11,7 +11,13 @@ Flyway, PostgreSQL, Spring Security com JWT em cookies (Nimbus JOSE).
 
 ## Como rodar
 
+O pacote de contrato (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`) é baixado do
+GitHub Packages, que exige autenticação mesmo em pacote público. Exporte um token com
+`read:packages` antes de rodar o Gradle (o CI usa `GITHUB_ACTOR`/`GITHUB_TOKEN`):
+
 ```bash
+export GITHUB_ACTOR="<seu-usuario>"
+export GITHUB_TOKEN="<token com read:packages>"
 docker run -d --name pg -e POSTGRES_DB=cooperativa -e POSTGRES_USER=cooperativa \
   -e POSTGRES_PASSWORD=cooperativa -p 5432:5432 postgres:17
 SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
@@ -26,8 +32,10 @@ Actuator na porta 8081 (não publicar).
 ## Estrutura (Design, seção 5)
 
 Pacotes por módulo, com camadas internas: `br.ufla.cooperativa.{shared,auth,usuarios,cooperados,clientes,contratos,pagamentos,despesas,relatorios}`
-e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio ficam na raiz do módulo.
-`web` nunca depende de `persistence` (regra A1, verificada por ArchUnit); os serviços devolvem DTOs.
+e, em cada um, `service/ web/ persistence/`. Os DTOs e enumerações vêm do pacote de contrato
+gerado (`br.ufla.gcc188.cooperativa.api[.model]`), e os controladores implementam as interfaces
+geradas. `web` nunca depende de `persistence` (regra A1, verificada por ArchUnit); os serviços
+devolvem os modelos do contrato.
 
 * Eventos síncronos: `ContratoAprovado` gera o cronograma; `ContratoCancelado` cancela PREVISTO;
   `SessoesInvalidadas` revoga refresh tokens.
@@ -50,7 +58,8 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
   - `edge` e `sha-<commit>`: o CI publica a cada push em `develop`, somente depois do job
     `build` passar;
   - `X.Y.Z`: o workflow de release publica quando a tag é criada em `master`;
-  - o pacote está privado enquanto a visibilidade não for alterada (fase 2 do plano).
+  - o pacote é público (leitura anônima de `edge`, `X.Y.Z` e `latest`), conforme a
+    decisão de distribuição do projeto.
 
 ## Regras de uso do Git (tarefa #21)
 
@@ -67,11 +76,11 @@ e, em cada um, `dto/ service/ web/ persistence/`. Enumerações do domínio fica
 
 ## Desvios e decisões a confirmar
 
-1. **Contrato (D06/D07):** o pacote Maven do repositório `gcc188-api-contract` ainda não é
-   consumido (fase 3 do plano de governança, após a release do contrato); DTOs e
-   controladores foram escritos à mão (JSON em `snake_case`). Ao publicar o contrato,
-   trocar os DTOs pelas interfaces geradas.
-2. **MapStruct (D12)** não usado: mapeamentos manuais (`paraResponse`). **Lombok** adicionado para entidades.
+1. **Contrato (D06/D07):** consumido via Maven (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`,
+   GitHub Packages); os DTOs manuais e as enumerações de domínio foram substituídos pelos
+   modelos e interfaces gerados. As divergências de contrato/backend estão documentadas em
+   `gcc188-api-contract/docs/divergencias-backend.md`.
+2. **MapStruct (D12)** não usado: mapeamentos manuais dos modelos gerados (`paraResponse`). **Lombok** adicionado para entidades.
 3. **Spotless/Checkstyle** fora do build; **JaCoCo** gera relatório e o `check` exige 95% de
    instruções e linhas (acima do limite de 70% do RNF-11).
 4. **`cpf` e `token_hash`** são `VARCHAR` (não `CHAR`), para o `ddl-auto=validate` do Hibernate.
