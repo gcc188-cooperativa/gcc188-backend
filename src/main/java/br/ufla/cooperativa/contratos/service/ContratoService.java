@@ -2,16 +2,22 @@ package br.ufla.cooperativa.contratos.service;
 
 import br.ufla.cooperativa.clientes.persistence.Cliente;
 import br.ufla.cooperativa.clientes.persistence.ClienteRepository;
-import br.ufla.cooperativa.contratos.Modalidade;
-import br.ufla.cooperativa.contratos.StatusContrato;
-import br.ufla.cooperativa.contratos.TaxaTipo;
-import br.ufla.cooperativa.contratos.dto.ContratoDtos.*;
 import br.ufla.cooperativa.contratos.persistence.Contrato;
 import br.ufla.cooperativa.contratos.persistence.ContratoRepository;
 import br.ufla.cooperativa.contratos.service.ContratoEstados.Acao;
 import br.ufla.cooperativa.cooperados.persistence.Cooperado;
 import br.ufla.cooperativa.cooperados.persistence.CooperadoRepository;
 import br.ufla.cooperativa.shared.*;
+import br.ufla.gcc188.cooperativa.api.model.ClienteResumo;
+import br.ufla.gcc188.cooperativa.api.model.ContratoAtualizacao;
+import br.ufla.gcc188.cooperativa.api.model.ContratoDetalhe;
+import br.ufla.gcc188.cooperativa.api.model.ContratoEntrada;
+import br.ufla.gcc188.cooperativa.api.model.ContratoStatus;
+import br.ufla.gcc188.cooperativa.api.model.CooperadoResumo;
+import br.ufla.gcc188.cooperativa.api.model.Modalidade;
+import br.ufla.gcc188.cooperativa.api.model.Pagamento;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
+import br.ufla.gcc188.cooperativa.api.model.TaxaTipo;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -49,14 +55,33 @@ public class ContratoService {
         this.tempo = tempo;
     }
 
-    public static ContratoResponse paraResponse(Contrato c, List<ParcelaResumo> parcelas) {
-        return new ContratoResponse(c.getId(),
-                new ParteResumo(c.getCooperado().getId(), c.getCooperado().getNome()),
-                new ParteResumo(c.getCliente().getId(), c.getCliente().getNome()),
-                c.getDescricao(), c.getValorTotal(), c.getModalidade(), c.getNumParcelas(), c.getDiaVencimento(),
-                c.getDataInicio(), c.getDataFim(), c.getTaxaTipo(), c.getTaxaValor(), c.getStatus(),
-                c.getMotivoReprovacao(), c.getCriadoPorId(), c.getAprovadoPorId(), c.getAprovadoEm(), c.getVersao(),
-                c.getCriadoEm(), c.getAtualizadoEm(), parcelas);
+    public static br.ufla.gcc188.cooperativa.api.model.Contrato paraResponse(Contrato c) {
+        return new br.ufla.gcc188.cooperativa.api.model.Contrato()
+                .id(c.getId()).cooperadoId(c.getCooperado().getId()).clienteId(c.getCliente().getId())
+                .descricao(c.getDescricao()).valorTotal(c.getValorTotal()).modalidade(c.getModalidade())
+                .numParcelas(c.getNumParcelas()).diaVencimento(c.getDiaVencimento()).dataInicio(c.getDataInicio())
+                .dataFim(c.getDataFim()).taxaTipo(c.getTaxaTipo()).taxaValor(c.getTaxaValor())
+                .status(c.getStatus()).motivoReprovacao(c.getMotivoReprovacao()).criadoPorId(c.getCriadoPorId())
+                .aprovadoPorId(c.getAprovadoPorId()).aprovadoEm(Modelos.dataHora(c.getAprovadoEm()))
+                .versao(c.getVersao()).criadoEm(Modelos.dataHora(c.getCriadoEm()))
+                .atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()));
+    }
+
+    public static ContratoDetalhe paraDetalhe(Contrato c, List<Pagamento> parcelas) {
+        return new ContratoDetalhe()
+                .id(c.getId()).cooperadoId(c.getCooperado().getId()).clienteId(c.getCliente().getId())
+                .descricao(c.getDescricao()).valorTotal(c.getValorTotal()).modalidade(c.getModalidade())
+                .numParcelas(c.getNumParcelas()).diaVencimento(c.getDiaVencimento()).dataInicio(c.getDataInicio())
+                .dataFim(c.getDataFim()).taxaTipo(c.getTaxaTipo()).taxaValor(c.getTaxaValor())
+                .status(c.getStatus()).motivoReprovacao(c.getMotivoReprovacao()).criadoPorId(c.getCriadoPorId())
+                .aprovadoPorId(c.getAprovadoPorId()).aprovadoEm(Modelos.dataHora(c.getAprovadoEm()))
+                .versao(c.getVersao()).criadoEm(Modelos.dataHora(c.getCriadoEm()))
+                .atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()))
+                .cooperado(new CooperadoResumo().id(c.getCooperado().getId())
+                        .matricula(c.getCooperado().getMatricula()).nome(c.getCooperado().getNome()))
+                .cliente(new ClienteResumo().id(c.getCliente().getId()).nome(c.getCliente().getNome())
+                        .documento(c.getCliente().getDocumento()))
+                .pagamentos(parcelas);
     }
 
     // ---------------------------------------------------------------- consultas
@@ -71,14 +96,14 @@ public class ContratoService {
     }
 
     @Transactional(readOnly = true)
-    public ContratoResponse detalhar(Long id, Ator ator) {
+    public ContratoDetalhe detalhar(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
-        return paraResponse(c, pagamentos.listar(c.getId()));
+        return paraDetalhe(c, pagamentos.listar(c.getId()));
     }
 
     @Transactional(readOnly = true)
-    public Page<ContratoResponse> listar(StatusContrato status, Long cooperadoId, Long clienteId, LocalDate de,
-            LocalDate ate, Ator ator, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Contrato> listar(ContratoStatus status, Long cooperadoId,
+            Long clienteId, LocalDate de, LocalDate ate, Ator ator, Pageable pg) {
         List<Specification<Contrato>> f = new ArrayList<>();
         f.add(EscopoDoUsuario.<Contrato>de(ator, VIA_COOPERADO, VIA_CLIENTE));
         if (status != null) f.add((root, q, cb) -> cb.equal(root.get("status"), status));
@@ -86,39 +111,49 @@ public class ContratoService {
         if (clienteId != null) f.add((root, q, cb) -> cb.equal(root.get("cliente").get("id"), clienteId));
         if (de != null) f.add((root, q, cb) -> cb.greaterThanOrEqualTo(root.<LocalDate>get("dataInicio"), de));
         if (ate != null) f.add((root, q, cb) -> cb.lessThanOrEqualTo(root.<LocalDate>get("dataInicio"), ate));
-        return repo.findAll(Specs.todos(f), pg).map(c -> paraResponse(c, null));
+        return repo.findAll(Specs.todos(f), pg).map(ContratoService::paraResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Pagamento> listarPagamentos(Long contratoId, Ator ator, Pageable pg) {
+        carregar(contratoId, ator); // 404 se o contrato estiver fora do escopo
+        return pagamentos.listarPaginado(contratoId, pg);
     }
 
     // ---------------------------------------------------------------- rascunho
 
     @Transactional
-    public ContratoResponse criar(ContratoRequest r, Ator ator) {
-        garantirCooperadoDoMotorista(r.cooperadoId(), ator);
+    public br.ufla.gcc188.cooperativa.api.model.Contrato criar(ContratoEntrada r, Ator ator) {
+        garantirCooperadoDoMotorista(r.getCooperadoId(), ator);
         Contrato c = new Contrato();
-        aplicar(c, r);
-        c.setStatus(StatusContrato.RASCUNHO);
+        aplicar(c, r.getCooperadoId(), r.getClienteId(), r.getDescricao(), r.getValorTotal(), r.getModalidade(),
+                r.getNumParcelas(), r.getDiaVencimento(), r.getDataInicio(), r.getDataFim(), r.getTaxaTipo(),
+                r.getTaxaValor());
+        c.setStatus(ContratoStatus.RASCUNHO);
         c.setCriadoPorId(ator.id());
         repo.save(c);
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
-    public ContratoResponse atualizar(Long id, ContratoRequest r, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato atualizar(Long id, ContratoAtualizacao r, Ator ator) {
         Contrato c = carregar(id, ator);
-        if (c.getStatus() != StatusContrato.RASCUNHO)
+        if (c.getStatus() != ContratoStatus.RASCUNHO)
             throw new ConflitoException("Somente contratos em RASCUNHO são editáveis (RN12)", null);
-        if (r.versao() == null) throw new RequisicaoInvalidaException("O campo versao é obrigatório");
-        if (!r.versao().equals(c.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
-        garantirCooperadoDoMotorista(r.cooperadoId(), ator);
-        aplicar(c, r);
+        if (r.getVersao() == null) throw new RequisicaoInvalidaException("O campo versao é obrigatório");
+        if (!r.getVersao().equals(c.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
+        garantirCooperadoDoMotorista(r.getCooperadoId(), ator);
+        aplicar(c, r.getCooperadoId(), r.getClienteId(), r.getDescricao(), r.getValorTotal(), r.getModalidade(),
+                r.getNumParcelas(), r.getDiaVencimento(), r.getDataInicio(), r.getDataFim(), r.getTaxaTipo(),
+                r.getTaxaValor());
         repo.saveAndFlush(c);
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
     public void excluir(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
-        if (c.getStatus() != StatusContrato.RASCUNHO)
+        if (c.getStatus() != ContratoStatus.RASCUNHO)
             throw new ConflitoException("Somente contratos em RASCUNHO podem ser excluídos (RN11)", null);
         repo.delete(c);
     }
@@ -126,20 +161,20 @@ public class ContratoService {
     // ---------------------------------------------------------------- transições (RN12)
 
     @Transactional
-    public ContratoResponse submeter(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato submeter(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
-        StatusContrato destino = ContratoEstados.aplicar(c.getStatus(), Acao.SUBMETER);
+        ContratoStatus destino = ContratoEstados.aplicar(c.getStatus(), Acao.SUBMETER);
         validarCompletude(c);
         c.setStatus(destino);
         c.setMotivoReprovacao(null);
         repo.saveAndFlush(c);
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
-    public ContratoResponse aprovar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato aprovar(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
-        StatusContrato destino = ContratoEstados.aplicar(c.getStatus(), Acao.APROVAR);
+        ContratoStatus destino = ContratoEstados.aplicar(c.getStatus(), Acao.APROVAR);
         if (ator.id().equals(c.getCriadoPorId()))
             throw new RegraNegocioException("RN12", null, "Quem elabora o contrato não pode aprová-lo");
         validarCompletude(c);
@@ -148,36 +183,36 @@ public class ContratoService {
         c.setAprovadoEm(tempo.agora());
         repo.saveAndFlush(c);
         publisher.publishEvent(new ContratoAprovado(c));
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
-    public ContratoResponse reprovar(Long id, String motivo, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato reprovar(Long id, String motivo, Ator ator) {
         Contrato c = carregar(id, ator);
         c.setStatus(ContratoEstados.aplicar(c.getStatus(), Acao.REPROVAR));
         c.setMotivoReprovacao(motivo.trim());
         repo.saveAndFlush(c);
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
-    public ContratoResponse encerrar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato encerrar(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
-        StatusContrato destino = ContratoEstados.aplicar(c.getStatus(), Acao.ENCERRAR);
+        ContratoStatus destino = ContratoEstados.aplicar(c.getStatus(), Acao.ENCERRAR);
         if (pendencias.temPendencias(c.getId()))
             throw new ConflitoException("Há pagamentos previstos ou pagos sem repasse (RN06)", null);
         c.setStatus(destino);
         repo.saveAndFlush(c);
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     @Transactional
-    public ContratoResponse cancelar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Contrato cancelar(Long id, Ator ator) {
         Contrato c = carregar(id, ator);
         c.setStatus(ContratoEstados.aplicar(c.getStatus(), Acao.CANCELAR));
         repo.saveAndFlush(c);
         publisher.publishEvent(new ContratoCancelado(c.getId()));
-        return paraResponse(c, null);
+        return paraResponse(c);
     }
 
     // ---------------------------------------------------------------- regras
@@ -188,43 +223,45 @@ public class ContratoService {
     }
 
     /** Validações estruturais (RN01, RN02, RN05, RN13). O limite da taxa (RN03) é verificado ao submeter. */
-    private void aplicar(Contrato c, ContratoRequest r) {
-        Cooperado coop = cooperados.findById(r.cooperadoId())
+    private void aplicar(Contrato c, Long cooperadoId, Long clienteId, String descricao, BigDecimal valorTotal,
+            Modalidade modalidade, Integer numParcelas, Integer diaVencimento, LocalDate dataInicio, LocalDate dataFim,
+            TaxaTipo taxaTipo, BigDecimal taxaValor) {
+        Cooperado coop = cooperados.findById(cooperadoId)
                 .orElseThrow(() -> new RegraNegocioException("RN01", "cooperado_id", "Cooperado não encontrado"));
-        Cliente cli = clientes.findById(r.clienteId())
+        Cliente cli = clientes.findById(clienteId)
                 .orElseThrow(() -> new RegraNegocioException("RN01", "cliente_id", "Cliente não encontrado"));
         if (!coop.isAtivo()) throw new RegraNegocioException("RN13", "cooperado_id", "Cooperado inativo");
         if (!cli.isAtivo()) throw new RegraNegocioException("RN13", "cliente_id", "Cliente inativo");
-        if (r.dataFim() != null && r.dataFim().isBefore(r.dataInicio()))
+        if (dataFim != null && dataFim.isBefore(dataInicio))
             throw new RegraNegocioException("DATAS", "data_fim", "data_fim deve ser igual ou posterior a data_inicio");
-        if (r.taxaTipo() == TaxaTipo.PERCENTUAL && r.taxaValor().compareTo(BigDecimal.valueOf(100)) > 0)
+        if (taxaTipo == TaxaTipo.PERCENTUAL && taxaValor.compareTo(BigDecimal.valueOf(100)) > 0)
             throw new RegraNegocioException("RN02", "taxa_valor", "A taxa percentual deve ser de no máximo 100");
 
         int n;
         Integer dia;
-        if (r.modalidade() == Modalidade.UNICO) {
-            if (r.numParcelas() != null && r.numParcelas() != 1)
+        if (modalidade == Modalidade.UNICO) {
+            if (numParcelas != null && numParcelas != 1)
                 throw new RegraNegocioException("RN05", "num_parcelas", "Contrato ÚNICO tem exatamente 1 parcela");
             n = 1;
             dia = null;
         } else {
-            n = r.numParcelas() == null ? 0 : r.numParcelas();
+            n = numParcelas == null ? 0 : numParcelas;
             if (n < 2) throw new RegraNegocioException("RN05", "num_parcelas", "Contrato MENSAL exige 2 ou mais parcelas");
-            if (r.diaVencimento() == null)
+            if (diaVencimento == null)
                 throw new RegraNegocioException("RN05", "dia_vencimento", "Contrato MENSAL exige o dia de vencimento");
-            dia = r.diaVencimento();
+            dia = diaVencimento;
         }
         c.setCooperado(coop);
         c.setCliente(cli);
-        c.setDescricao(r.descricao().trim());
-        c.setValorTotal(r.valorTotal());
-        c.setModalidade(r.modalidade());
+        c.setDescricao(descricao.trim());
+        c.setValorTotal(valorTotal);
+        c.setModalidade(modalidade);
         c.setNumParcelas(n);
         c.setDiaVencimento(dia);
-        c.setDataInicio(r.dataInicio());
-        c.setDataFim(r.dataFim());
-        c.setTaxaTipo(r.taxaTipo());
-        c.setTaxaValor(r.taxaValor());
+        c.setDataInicio(dataInicio);
+        c.setDataFim(dataFim);
+        c.setTaxaTipo(taxaTipo);
+        c.setTaxaValor(taxaValor);
     }
 
     /** Completude para submeter e aprovar: parcelas positivas e taxa dentro do valor bruto de cada parcela. */

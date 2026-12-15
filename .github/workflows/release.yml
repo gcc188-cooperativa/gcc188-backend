@@ -49,6 +49,8 @@ jobs:
       - name: Construir e publicar a imagem X.Y.Z
         run: ./gradlew bootBuildImage --publishImage
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
           BP_OCI_SOURCE: ${{ github.server_url }}/${{ github.repository }}
           BP_OCI_REVISION: ${{ github.sha }}

@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   security-events: write
+  packages: read
 
 jobs:
   governanca:
@@ -38,6 +39,9 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -80,6 +84,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Construir e publicar as imagens edge e sha-<commit>
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
           BP_OCI_SOURCE: ${{ github.server_url }}/${{ github.repository }}
           BP_OCI_REVISION: ${{ github.sha }}

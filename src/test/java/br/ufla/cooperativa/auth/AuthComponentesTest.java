@@ -9,7 +9,7 @@ import br.ufla.cooperativa.auth.security.JwtAuthFilter;
 import br.ufla.cooperativa.auth.service.JwtService;
 import br.ufla.cooperativa.shared.AppProperties;
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;

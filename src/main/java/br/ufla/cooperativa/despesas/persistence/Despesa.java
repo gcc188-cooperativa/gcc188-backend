@@ -2,8 +2,8 @@ package br.ufla.cooperativa.despesas.persistence;
 
 import br.ufla.cooperativa.contratos.persistence.Contrato;
 import br.ufla.cooperativa.cooperados.persistence.Cooperado;
-import br.ufla.cooperativa.despesas.CategoriaDespesa;
-import br.ufla.cooperativa.despesas.OrigemDespesa;
+import br.ufla.gcc188.cooperativa.api.model.Categoria;
+import br.ufla.gcc188.cooperativa.api.model.Origem;
 import br.ufla.cooperativa.shared.EntidadeAuditavel;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -22,11 +22,11 @@ public class Despesa extends EntidadeAuditavel {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
-    private OrigemDespesa origem;
+    private Origem origem;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
-    private CategoriaDespesa categoria;
+    private Categoria categoria;
 
     @Column(nullable = false, length = 300)
     private String descricao;

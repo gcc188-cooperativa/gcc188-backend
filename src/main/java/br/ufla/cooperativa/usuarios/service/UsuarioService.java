@@ -1,9 +1,12 @@
 package br.ufla.cooperativa.usuarios.service;
 
 import br.ufla.cooperativa.shared.*;
-import br.ufla.cooperativa.usuarios.dto.UsuarioDtos.*;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.persistence.UsuarioRepository;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
+import br.ufla.gcc188.cooperativa.api.model.RedefinicaoSenhaRequest;
+import br.ufla.gcc188.cooperativa.api.model.UsuarioAtualizacao;
+import br.ufla.gcc188.cooperativa.api.model.UsuarioCriacao;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,18 +32,20 @@ public class UsuarioService {
         this.publisher = publisher;
     }
 
-    public static UsuarioResponse paraResponse(Usuario u) {
-        return new UsuarioResponse(u.getId(), u.getNome(), u.getEmail(), u.getPapel(), u.isAtivo(),
-                u.isDeveTrocarSenha(), u.getVersao(), u.getCriadoEm(), u.getAtualizadoEm());
+    public static br.ufla.gcc188.cooperativa.api.model.Usuario paraResponse(Usuario u) {
+        return new br.ufla.gcc188.cooperativa.api.model.Usuario()
+                .id(u.getId()).nome(u.getNome()).email(u.getEmail()).papel(u.getPapel()).ativo(u.isAtivo())
+                .deveTrocarSenha(u.isDeveTrocarSenha()).versao(u.getVersao())
+                .criadoEm(Modelos.dataHora(u.getCriadoEm())).atualizadoEm(Modelos.dataHora(u.getAtualizadoEm()));
     }
 
     @Transactional
-    public UsuarioResponse criar(CriarUsuarioRequest r) {
-        if (r.papel() == Papel.MOTORISTA || r.papel() == Papel.CLIENTE) {
+    public br.ufla.gcc188.cooperativa.api.model.Usuario criar(UsuarioCriacao r) {
+        if (r.getPapel() == Papel.MOTORISTA || r.getPapel() == Papel.CLIENTE) {
             throw new RegraNegocioException("RN14", "papel",
                     "Usuários MOTORISTA e CLIENTE são criados pelo cadastro de cooperado ou de cliente");
         }
-        return paraResponse(criarInterno(r.nome(), r.email(), r.senha(), r.papel()));
+        return paraResponse(criarInterno(r.getNome(), r.getEmail(), r.getSenha(), r.getPapel()));
     }
 
     /** Criação usada também pelos cadastros de cooperado e cliente (mesma transação, RN14). */
@@ -60,7 +65,7 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public Page<UsuarioResponse> listar(Papel papel, Boolean ativo, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Usuario> listar(Papel papel, Boolean ativo, Pageable pg) {
         List<Specification<Usuario>> f = new ArrayList<>();
         if (papel != null) f.add((root, q, cb) -> cb.equal(root.get("papel"), papel));
         if (ativo != null) f.add((root, q, cb) -> cb.equal(root.get("ativo"), ativo));
@@ -68,30 +73,30 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public UsuarioResponse buscar(Long id) {
+    public br.ufla.gcc188.cooperativa.api.model.Usuario buscar(Long id) {
         return paraResponse(exigir(id));
     }
 
     @Transactional
-    public UsuarioResponse atualizar(Long id, AtualizarUsuarioRequest r) {
+    public br.ufla.gcc188.cooperativa.api.model.Usuario atualizar(Long id, UsuarioAtualizacao r) {
         Usuario u = exigir(id);
-        if (!r.versao().equals(u.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
+        if (!r.getVersao().equals(u.getVersao())) throw new ConflitoException("Versão desatualizada", "versao");
         boolean vinculado = u.getPapel() == Papel.MOTORISTA || u.getPapel() == Papel.CLIENTE;
-        boolean paraVinculado = r.papel() == Papel.MOTORISTA || r.papel() == Papel.CLIENTE;
-        if ((vinculado || paraVinculado) && r.papel() != u.getPapel()) {
+        boolean paraVinculado = r.getPapel() == Papel.MOTORISTA || r.getPapel() == Papel.CLIENTE;
+        if ((vinculado || paraVinculado) && r.getPapel() != u.getPapel()) {
             throw new RegraNegocioException("RN14", "papel", "O papel de usuários vinculados a cooperado ou cliente não pode ser alterado");
         }
-        String e = r.email().trim();
+        String e = r.getEmail().trim();
         if (repo.existsByEmailIgnoreCaseAndIdNot(e, id)) throw new ConflitoException("E-mail já cadastrado", "email");
-        u.setNome(r.nome().trim());
+        u.setNome(r.getNome().trim());
         u.setEmail(e);
-        u.setPapel(r.papel());
+        u.setPapel(r.getPapel());
         repo.saveAndFlush(u);
         return paraResponse(u);
     }
 
     @Transactional
-    public UsuarioResponse alterarSituacao(Long id, boolean ativo, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Usuario alterarSituacao(Long id, boolean ativo, Ator ator) {
         Usuario u = exigir(id);
         if (!ativo && id.equals(ator.id()))
             throw new RegraNegocioException("AUTO_INATIVACAO", "ativo", "Não é possível inativar o próprio usuário");

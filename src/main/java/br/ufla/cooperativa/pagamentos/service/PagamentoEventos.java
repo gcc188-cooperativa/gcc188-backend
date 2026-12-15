@@ -2,7 +2,7 @@ package br.ufla.cooperativa.pagamentos.service;
 
 import br.ufla.cooperativa.contratos.service.ContratoAprovado;
 import br.ufla.cooperativa.contratos.service.ContratoCancelado;
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import br.ufla.cooperativa.pagamentos.persistence.Pagamento;
 import br.ufla.cooperativa.pagamentos.persistence.PagamentoRepository;
 import org.springframework.context.event.EventListener;
@@ -26,8 +26,8 @@ public class PagamentoEventos {
 
     @EventListener
     public void aoCancelar(ContratoCancelado e) {
-        for (Pagamento p : repo.findByContratoIdAndStatus(e.contratoId(), StatusPagamento.PREVISTO)) {
-            p.setStatus(StatusPagamento.CANCELADO);
+        for (Pagamento p : repo.findByContratoIdAndStatus(e.contratoId(), PagamentoStatus.PREVISTO)) {
+            p.setStatus(PagamentoStatus.CANCELADO);
         }
     }
 }

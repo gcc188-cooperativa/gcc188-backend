@@ -1,6 +1,6 @@
 package br.ufla.cooperativa.auth.service;
 
-import br.ufla.cooperativa.auth.dto.AuthDtos.MeResponse;
+import br.ufla.gcc188.cooperativa.api.model.SessaoUsuario;
 import br.ufla.cooperativa.auth.persistence.RefreshToken;
 import br.ufla.cooperativa.auth.persistence.RefreshTokenRepository;
 import br.ufla.cooperativa.shared.*;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
-    public record Sessao(String acesso, String refresh, MeResponse usuario) {}
+    public record Sessao(String acesso, String refresh, SessaoUsuario usuario) {}
 
     private final UsuarioRepository usuarios;
     private final RefreshTokenRepository refreshTokens;
@@ -117,7 +117,7 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public MeResponse me(Ator ator) {
+    public SessaoUsuario me(Ator ator) {
         Usuario u = usuarios.findById(ator.id()).orElseThrow(AuthService::falha);
         return paraMe(u, vinculos.de(u));
     }
@@ -138,8 +138,8 @@ public class AuthService {
         return new Sessao(jwt.gerar(u, vinculo), refresh, paraMe(u, vinculo));
     }
 
-    private static MeResponse paraMe(Usuario u, Long vinculo) {
-        return new MeResponse(u.getId(), u.getNome(), u.getEmail(), u.getPapel(), vinculo, u.isDeveTrocarSenha());
+    private static SessaoUsuario paraMe(Usuario u, Long vinculo) {
+        return new SessaoUsuario(u.getId(), u.getNome(), u.getEmail(), u.getPapel(), vinculo, u.isDeveTrocarSenha());
     }
 
     private static String hash(String valor) {

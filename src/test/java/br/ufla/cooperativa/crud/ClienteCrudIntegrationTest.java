@@ -1,5 +1,6 @@
 package br.ufla.cooperativa.crud;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -31,8 +32,7 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("nome", "Cliente Teste Ltda");
         m.put("documento", cnpjValido());
-        m.put("email", emailUnico());
-        m.put("senha", "SenhaForte1234");
+        m.put("usuario", Map.of("email", emailUnico(), "senha", "SenhaForte1234"));
         return m;
     }
 
@@ -84,5 +84,45 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
         m.put("documento", cnpjValido());
         mvc.perform(como(post("/api/v1/clientes"), admin).content(json(m)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void documentoDuplicadoValidacaoEFiltro() throws Exception {
+        Map<String, Object> primeiro = corpo();
+        String criado = corpo(mvc.perform(como(post("/api/v1/clientes"), admin).content(json(primeiro)))
+                .andExpect(status().isCreated()));
+        long id = idDe(criado);
+
+        mvc.perform(como(get("/api/v1/clientes"), admin).param("documento", (String) primeiro.get("documento")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", hasItem((int) id)));
+
+        Map<String, Object> duplicado = corpo();
+        duplicado.put("documento", primeiro.get("documento"));
+        mvc.perform(como(post("/api/v1/clientes"), admin).content(json(duplicado)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("documento")));
+
+        Cli outro = novoCliente(admin);
+        Map<String, Object> upd = new LinkedHashMap<>();
+        upd.put("nome", "Outro Cliente");
+        upd.put("documento", primeiro.get("documento"));
+        mvc.perform(como(put("/api/v1/clientes/" + outro.id()), admin).content(json(upd)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("documento")));
+
+        Map<String, Object> invalido = corpo();
+        invalido.put("documento", "12345678901");
+        mvc.perform(como(post("/api/v1/clientes"), admin).content(json(invalido)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("DOCUMENTO_INVALIDO"));
+    }
+
+    @Test
+    void clienteSoVeOProprioCadastro() throws Exception {
+        Cli a = novoCliente(admin);
+        Cli b = novoCliente(admin);
+        mvc.perform(como(get("/api/v1/clientes/" + a.id()), a.ator())).andExpect(status().isOk());
+        mvc.perform(como(get("/api/v1/clientes/" + a.id()), b.ator())).andExpect(status().isNotFound());
     }
 }

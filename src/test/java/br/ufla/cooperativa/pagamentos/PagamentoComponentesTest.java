@@ -1,5 +1,7 @@
 package br.ufla.cooperativa.pagamentos;
 
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -32,10 +34,10 @@ class PagamentoComponentesTest {
         verify(repo).saveAll(List.of(gerado));
 
         Pagamento previsto = new Pagamento();
-        previsto.setStatus(StatusPagamento.PREVISTO);
-        when(repo.findByContratoIdAndStatus(1L, StatusPagamento.PREVISTO)).thenReturn(List.of(previsto));
+        previsto.setStatus(PagamentoStatus.PREVISTO);
+        when(repo.findByContratoIdAndStatus(1L, PagamentoStatus.PREVISTO)).thenReturn(List.of(previsto));
         eventos.aoCancelar(new ContratoCancelado(1L));
-        assertThat(previsto.getStatus()).isEqualTo(StatusPagamento.CANCELADO);
+        assertThat(previsto.getStatus()).isEqualTo(PagamentoStatus.CANCELADO);
     }
 
     @Test
@@ -44,7 +46,7 @@ class PagamentoComponentesTest {
         PagamentosAdapter adapter = new PagamentosAdapter(repo);
 
         when(repo.existsByContratoIdAndStatusIn(1L,
-                List.of(StatusPagamento.PREVISTO, StatusPagamento.PAGO))).thenReturn(true, false);
+                List.of(PagamentoStatus.PREVISTO, PagamentoStatus.PAGO))).thenReturn(true, false);
         assertThat(adapter.temPendencias(1L)).isTrue();
         assertThat(adapter.temPendencias(1L)).isFalse();
 
@@ -54,7 +56,7 @@ class PagamentoComponentesTest {
         p.setId(9L);
         p.setContrato(contrato);
         p.setNumeroParcela(1);
-        p.setStatus(StatusPagamento.PREVISTO);
+        p.setStatus(PagamentoStatus.PREVISTO);
         when(repo.findByContratoIdOrderByNumeroParcela(2L)).thenReturn(List.of(p));
         assertThat(adapter.listar(2L)).hasSize(1);
     }
