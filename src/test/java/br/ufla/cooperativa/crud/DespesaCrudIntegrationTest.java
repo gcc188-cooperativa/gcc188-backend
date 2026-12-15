@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,5 +120,79 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
     void naoEncontrado() throws Exception {
         mvc.perform(como(get("/api/v1/despesas/999999999"), admin)).andExpect(status().isNotFound());
         mvc.perform(como(delete("/api/v1/despesas/999999999"), admin)).andExpect(status().isNotFound());
+    }
+
+    private Map<String, Object> despesa(Map<String, Object> extra) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("origem", "COOPERADO");
+        m.put("categoria", "COMBUSTIVEL");
+        m.put("descricao", "Abastecimento");
+        m.put("valor", 10.00);
+        m.put("data_despesa", "2026-11-10");
+        m.putAll(extra);
+        return m;
+    }
+
+    private long criarContrato(Coop c, Cli cl) throws Exception {
+        Cli cliente = cl != null ? cl : novoCliente(admin);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("cooperado_id", c.id());
+        m.put("cliente_id", cliente.id());
+        m.put("descricao", "Frete");
+        m.put("valor_total", 1000.00);
+        m.put("modalidade", "UNICO");
+        m.put("num_parcelas", 1);
+        m.put("data_inicio", "2026-11-10");
+        m.put("taxa_tipo", "PERCENTUAL");
+        m.put("taxa_valor", 10.00);
+        return idDe(corpo(mvc.perform(como(post("/api/v1/contratos"), admin).content(json(m)))
+                .andExpect(status().isCreated())));
+    }
+
+    @Test
+    void despesaComContratoDoCooperadoEVersaoDesatualizada() throws Exception {
+        long contratoId = criarContrato(coop, null);
+        Map<String, Object> m = despesa(Map.of("cooperado_id", coop.id(), "contrato_id", contratoId));
+        long id = idDe(corpo(mvc.perform(como(post("/api/v1/despesas"), admin).content(json(m)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.contrato_id").value(contratoId))));
+        Map<String, Object> upd = new LinkedHashMap<>(m);
+        upd.put("versao", 99);
+        mvc.perform(como(put("/api/v1/despesas/" + id), admin).content(json(upd)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("versao")));
+    }
+
+    @Test
+    void validacoesRn08EContratoDeOutroCooperado() throws Exception {
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of(
+                "origem", "COOPERATIVA", "contrato_id", 999L)))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of()))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of(
+                "cooperado_id", 999999999L)))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of(
+                "cooperado_id", coop.id(), "contrato_id", 999999999L)))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+
+        Coop outro = novoCooperando(admin);
+        long contratoOutro = criarContrato(outro, null);
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of(
+                "cooperado_id", coop.id(), "contrato_id", contratoOutro)))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+    }
+
+    @Test
+    void motoristaNaoLancaDespesaDaCooperativa() throws Exception {
+        mvc.perform(como(post("/api/v1/despesas"), mot).content(json(despesa(Map.of(
+                "origem", "COOPERATIVA")))))
+                .andExpect(status().isForbidden());
     }
 }

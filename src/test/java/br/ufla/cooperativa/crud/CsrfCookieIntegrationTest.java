@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.AppProperties;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import jakarta.servlet.http.Cookie;
 import java.util.Arrays;
 import java.util.LinkedHashMap;

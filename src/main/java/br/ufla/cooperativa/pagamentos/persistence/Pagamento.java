@@ -1,7 +1,7 @@
 package br.ufla.cooperativa.pagamentos.persistence;
 
 import br.ufla.cooperativa.contratos.persistence.Contrato;
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import br.ufla.cooperativa.shared.EntidadeAuditavel;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -42,7 +42,7 @@ public class Pagamento extends EntidadeAuditavel {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
-    private StatusPagamento status;
+    private PagamentoStatus status;
 
     @Column(name = "data_baixa")
     private LocalDate dataBaixa;

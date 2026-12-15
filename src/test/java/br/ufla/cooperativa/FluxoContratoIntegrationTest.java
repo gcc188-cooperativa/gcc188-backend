@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.persistence.UsuarioRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -72,13 +72,14 @@ class FluxoContratoIntegrationTest {
 
         String coop = mvc.perform(como(post("/api/v1/cooperados"), admin).content("""
                 {"matricula":"M001","nome":"João Motorista","cpf":"52998224725","telefone":"31999999999",
-                 "data_ingresso":"2026-01-01","email":"joao@coop.com","senha":"SenhaForte1234"}"""))
+                 "data_ingresso":"2026-01-01","usuario":{"email":"joao@coop.com","senha":"SenhaForte1234"}}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long coopId = id(coop);
         long coopUsuarioId = ((Number) JsonPath.read(coop, "$.usuario_id")).longValue();
 
         String cli = mvc.perform(como(post("/api/v1/clientes"), admin).content("""
-                {"nome":"Transportes Ltda","documento":"11222333000181","email":"cli@empresa.com","senha":"SenhaForte1234"}"""))
+                {"nome":"Transportes Ltda","documento":"11222333000181",
+                 "usuario":{"email":"cli@empresa.com","senha":"SenhaForte1234"}}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long cliId = id(cli);
 
@@ -105,11 +106,12 @@ class FluxoContratoIntegrationTest {
 
         mvc.perform(como(get("/api/v1/contratos/" + contratoId + "/pagamentos"), admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].status").value("PREVISTO"))
-                .andExpect(jsonPath("$[0].valor_bruto").value(2000.0))
-                .andExpect(jsonPath("$[0].valor_taxa").value(200.0))
-                .andExpect(jsonPath("$[0].valor_liquido").value(1800.0));
+                .andExpect(jsonPath("$.total_elements").value(3))
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].status").value("PREVISTO"))
+                .andExpect(jsonPath("$.content[0].valor_bruto").value(2000.0))
+                .andExpect(jsonPath("$.content[0].valor_taxa").value(200.0))
+                .andExpect(jsonPath("$.content[0].valor_liquido").value(1800.0));
 
         // CA-04: outro motorista não enxerga o contrato (404)
         Ator outro = new Ator(coopUsuarioId, Papel.MOTORISTA, coopId + 999);

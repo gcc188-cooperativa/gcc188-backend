@@ -1,11 +1,13 @@
 package br.ufla.cooperativa.clientes.service;
 
-import br.ufla.cooperativa.clientes.dto.ClienteDtos.*;
 import br.ufla.cooperativa.clientes.persistence.Cliente;
 import br.ufla.cooperativa.clientes.persistence.ClienteRepository;
 import br.ufla.cooperativa.shared.*;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.service.UsuarioService;
+import br.ufla.gcc188.cooperativa.api.model.ClienteCriacao;
+import br.ufla.gcc188.cooperativa.api.model.ClienteDados;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -24,35 +26,39 @@ public class ClienteService {
         this.usuarios = usuarios;
     }
 
-    public static ClienteResponse paraResponse(Cliente c) {
-        return new ClienteResponse(c.getId(), c.getUsuarioId(), c.getNome(), c.getDocumento(), c.getTelefone(),
-                c.getEmailContato(), c.isAtivo(), c.getCriadoEm(), c.getAtualizadoEm());
+    public static br.ufla.gcc188.cooperativa.api.model.Cliente paraResponse(Cliente c) {
+        return new br.ufla.gcc188.cooperativa.api.model.Cliente()
+                .id(c.getId()).usuarioId(c.getUsuarioId()).nome(c.getNome()).documento(c.getDocumento())
+                .telefone(c.getTelefone()).emailContato(c.getEmailContato()).ativo(c.isAtivo())
+                .criadoEm(Modelos.dataHora(c.getCriadoEm())).atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()));
     }
 
-    private static ClienteResponse identificacao(Cliente c) {
-        return new ClienteResponse(c.getId(), null, c.getNome(), c.getDocumento(), null, null, c.isAtivo(), null, null);
+    private static br.ufla.gcc188.cooperativa.api.model.Cliente identificacao(Cliente c) {
+        return new br.ufla.gcc188.cooperativa.api.model.Cliente()
+                .id(c.getId()).nome(c.getNome()).documento(c.getDocumento()).ativo(c.isAtivo());
     }
 
-    private static ClienteResponse conforme(Cliente c, Ator ator) {
+    private static br.ufla.gcc188.cooperativa.api.model.Cliente conforme(Cliente c, Ator ator) {
         return ator.is(Papel.MOTORISTA) ? identificacao(c) : paraResponse(c);
     }
 
     @Transactional
-    public ClienteResponse cadastrar(CadastrarClienteRequest r) {
-        validarDocumento(r.documento());
-        if (repo.existsByDocumento(r.documento())) throw new ConflitoException("Documento já cadastrado", "documento");
-        Usuario u = usuarios.criarInterno(r.nome(), r.emailEfetivo(), r.senhaEfetivo(), Papel.CLIENTE);
+    public br.ufla.gcc188.cooperativa.api.model.Cliente cadastrar(ClienteCriacao r) {
+        validarDocumento(r.getDocumento());
+        if (repo.existsByDocumento(r.getDocumento())) throw new ConflitoException("Documento já cadastrado", "documento");
+        Usuario u = usuarios.criarInterno(r.getNome(), r.getUsuario().getEmail(), r.getUsuario().getSenha(), Papel.CLIENTE);
         Cliente c = new Cliente();
         c.setUsuarioId(u.getId());
-        c.setNome(r.nome().trim());
-        c.setDocumento(r.documento());
-        c.setTelefone(r.telefone());
-        c.setEmailContato(r.emailContato());
+        c.setNome(r.getNome().trim());
+        c.setDocumento(r.getDocumento());
+        c.setTelefone(r.getTelefone());
+        c.setEmailContato(r.getEmailContato());
         return paraResponse(repo.save(c));
     }
 
     @Transactional(readOnly = true)
-    public Page<ClienteResponse> listar(String nome, String documento, Boolean ativo, Ator ator, Pageable pg) {
+    public Page<br.ufla.gcc188.cooperativa.api.model.Cliente> listar(String nome, String documento, Boolean ativo,
+            Ator ator, Pageable pg) {
         List<Specification<Cliente>> f = new ArrayList<>();
         if (nome != null && !nome.isBlank())
             f.add((root, q, cb) -> cb.like(cb.lower(root.get("nome")), "%" + nome.trim().toLowerCase() + "%"));
@@ -62,25 +68,25 @@ public class ClienteService {
     }
 
     @Transactional(readOnly = true)
-    public ClienteResponse buscar(Long id, Ator ator) {
+    public br.ufla.gcc188.cooperativa.api.model.Cliente buscar(Long id, Ator ator) {
         if (ator.is(Papel.CLIENTE) && !id.equals(ator.vinculo())) throw naoEncontrado();
         return conforme(exigir(id), ator);
     }
 
     @Transactional
-    public ClienteResponse atualizar(Long id, AtualizarClienteRequest r) {
-        validarDocumento(r.documento());
+    public br.ufla.gcc188.cooperativa.api.model.Cliente atualizar(Long id, ClienteDados r) {
+        validarDocumento(r.getDocumento());
         Cliente c = exigir(id);
-        if (repo.existsByDocumentoAndIdNot(r.documento(), id)) throw new ConflitoException("Documento já cadastrado", "documento");
-        c.setNome(r.nome().trim());
-        c.setDocumento(r.documento());
-        c.setTelefone(r.telefone());
-        c.setEmailContato(r.emailContato());
+        if (repo.existsByDocumentoAndIdNot(r.getDocumento(), id)) throw new ConflitoException("Documento já cadastrado", "documento");
+        c.setNome(r.getNome().trim());
+        c.setDocumento(r.getDocumento());
+        c.setTelefone(r.getTelefone());
+        c.setEmailContato(r.getEmailContato());
         return paraResponse(repo.saveAndFlush(c));
     }
 
     @Transactional
-    public ClienteResponse alterarSituacao(Long id, boolean ativo) {
+    public br.ufla.gcc188.cooperativa.api.model.Cliente alterarSituacao(Long id, boolean ativo) {
         Cliente c = exigir(id);
         c.setAtivo(ativo);
         return paraResponse(repo.saveAndFlush(c));

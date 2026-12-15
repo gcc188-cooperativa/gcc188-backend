@@ -3,7 +3,7 @@ package br.ufla.cooperativa;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import br.ufla.cooperativa.contratos.TaxaTipo;
+import br.ufla.gcc188.cooperativa.api.model.TaxaTipo;
 import br.ufla.cooperativa.contratos.service.TaxaCalculadora;
 import br.ufla.cooperativa.shared.RegraNegocioException;
 import java.math.BigDecimal;

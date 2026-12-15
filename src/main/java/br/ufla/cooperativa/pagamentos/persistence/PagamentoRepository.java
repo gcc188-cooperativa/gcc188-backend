@@ -1,6 +1,6 @@
 package br.ufla.cooperativa.pagamentos.persistence;
 
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +23,10 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long>, Jpa
     @EntityGraph(attributePaths = "contrato")
     List<Pagamento> findByContratoIdOrderByNumeroParcela(Long contratoId);
 
-    List<Pagamento> findByContratoIdAndStatus(Long contratoId, StatusPagamento status);
+    @EntityGraph(attributePaths = "contrato")
+    Page<Pagamento> findByContratoId(Long contratoId, Pageable pageable);
 
-    boolean existsByContratoIdAndStatusIn(Long contratoId, Collection<StatusPagamento> status);
+    List<Pagamento> findByContratoIdAndStatus(Long contratoId, PagamentoStatus status);
+
+    boolean existsByContratoIdAndStatusIn(Long contratoId, Collection<PagamentoStatus> status);
 }

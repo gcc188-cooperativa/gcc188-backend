@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.ufla.cooperativa.shared.Ator;
-import br.ufla.cooperativa.shared.Papel;
+import br.ufla.gcc188.cooperativa.api.model.Papel;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.persistence.UsuarioRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -83,20 +83,34 @@ public abstract class IntegrationTestBase {
         return ((Number) JsonPath.read(json, caminho)).longValue();
     }
 
-    /** Serializa um mapa simples (strings, números, booleanos, nulos) sem depender de ObjectMapper. */
+    /** Serializa mapas/listas simples (strings, números, booleanos, nulos) sem depender de ObjectMapper. */
     protected static String json(Map<String, Object> m) {
         StringBuilder sb = new StringBuilder("{");
         boolean primeiro = true;
         for (var e : m.entrySet()) {
             if (!primeiro) sb.append(',');
             primeiro = false;
-            sb.append('"').append(e.getKey()).append("\":");
-            Object v = e.getValue();
-            if (v == null) sb.append("null");
-            else if (v instanceof String s) sb.append('"').append(s).append('"');
-            else sb.append(v);
+            sb.append('"').append(e.getKey()).append("\":").append(valorJson(e.getValue()));
         }
         return sb.append('}').toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String valorJson(Object v) {
+        if (v == null) return "null";
+        if (v instanceof String s) return "\"" + s + "\"";
+        if (v instanceof Map<?, ?> mapa) return json((Map<String, Object>) mapa);
+        if (v instanceof Iterable<?> itens) {
+            StringBuilder sb = new StringBuilder("[");
+            boolean primeiro = true;
+            for (Object item : itens) {
+                if (!primeiro) sb.append(',');
+                primeiro = false;
+                sb.append(valorJson(item));
+            }
+            return sb.append(']').toString();
+        }
+        return String.valueOf(v);
     }
 
     // ------------------------------------------------------------------ fábricas
@@ -134,8 +148,8 @@ public abstract class IntegrationTestBase {
                 "nome", "Motorista Teste",
                 "cpf", cpfValido(),
                 "data_ingresso", "2026-01-01",
-                "email", emailUnico(),
-                "senha", "SenhaForte1234")))).andExpect(status().isCreated()));
+                "usuario", Map.of("email", emailUnico(), "senha", "SenhaForte1234")))))
+                .andExpect(status().isCreated()));
         return new Coop(idDe(corpo), numero(corpo, "$.usuario_id"));
     }
 
@@ -143,8 +157,8 @@ public abstract class IntegrationTestBase {
         String corpo = corpo(mvc.perform(como(post("/api/v1/clientes"), admin).content(json(Map.of(
                 "nome", "Cliente Teste Ltda",
                 "documento", cnpjValido(),
-                "email", emailUnico(),
-                "senha", "SenhaForte1234")))).andExpect(status().isCreated()));
+                "usuario", Map.of("email", emailUnico(), "senha", "SenhaForte1234")))))
+                .andExpect(status().isCreated()));
         return new Cli(idDe(corpo), numero(corpo, "$.usuario_id"));
     }
 

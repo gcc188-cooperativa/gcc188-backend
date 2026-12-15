@@ -1,100 +1,119 @@
 package br.ufla.cooperativa.contratos.web;
 
-import br.ufla.cooperativa.contratos.StatusContrato;
-import br.ufla.cooperativa.contratos.dto.ContratoDtos.*;
 import br.ufla.cooperativa.contratos.service.ContratoService;
 import br.ufla.cooperativa.shared.*;
-import jakarta.validation.Valid;
+import br.ufla.gcc188.cooperativa.api.ContratosApi;
+import br.ufla.gcc188.cooperativa.api.model.Contrato;
+import br.ufla.gcc188.cooperativa.api.model.ContratoAtualizacao;
+import br.ufla.gcc188.cooperativa.api.model.ContratoDetalhe;
+import br.ufla.gcc188.cooperativa.api.model.ContratoEntrada;
+import br.ufla.gcc188.cooperativa.api.model.ContratoPagina;
+import br.ufla.gcc188.cooperativa.api.model.ContratoStatus;
+import br.ufla.gcc188.cooperativa.api.model.Pagamento;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoPagina;
+import br.ufla.gcc188.cooperativa.api.model.ReprovacaoRequest;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.Map;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/contratos")
-public class ContratoController {
+@RequestMapping("/api/v1")
+public class ContratoController implements ContratosApi {
     private static final Map<String, String> ORDENAVEIS = Map.of("id", "id", "data_inicio", "dataInicio",
             "valor_total", "valorTotal", "status", "status", "criado_em", "criadoEm");
+    private static final Map<String, String> ORDENAVEIS_PAGAMENTOS = Map.of("numero_parcela", "numeroParcela",
+            "data_vencimento", "dataVencimento");
     private final ContratoService service;
 
     public ContratoController(ContratoService service) {
         this.service = service;
     }
 
-    @PostMapping
+    private static ContratoPagina pagina(Page<Contrato> p) {
+        return new ContratoPagina().content(p.getContent()).page(p.getNumber()).size(p.getSize())
+                .totalElements(p.getTotalElements()).totalPages(p.getTotalPages());
+    }
+
+    private static PagamentoPagina paginaPagamentos(Page<Pagamento> p) {
+        return new PagamentoPagina().content(p.getContent()).page(p.getNumber()).size(p.getSize())
+                .totalElements(p.getTotalElements()).totalPages(p.getTotalPages());
+    }
+
+    @Override
     @PreAuthorize("hasAnyRole('MOTORISTA','ADMINISTRADOR')")
-    public ResponseEntity<ContratoResponse> criar(@Valid @RequestBody ContratoRequest r, @AuthenticationPrincipal Ator ator) {
-        ContratoResponse c = service.criar(r, ator);
-        return ResponseEntity.created(URI.create("/api/v1/contratos/" + c.id())).body(c);
+    public ResponseEntity<Contrato> criarContrato(ContratoEntrada r) {
+        Contrato c = service.criar(r, Ator.atual());
+        return ResponseEntity.created(URI.create("/api/v1/contratos/" + c.getId())).body(c);
     }
 
-    @GetMapping
-    public PaginaResponse<ContratoResponse> listar(
-            @RequestParam(name = "status", required = false) StatusContrato status,
-            @RequestParam(name = "cooperado_id", required = false) Long cooperadoId,
-            @RequestParam(name = "cliente_id", required = false) Long clienteId,
-            @RequestParam(name = "data_inicio_de", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
-            @RequestParam(name = "data_inicio_ate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "20") int size,
-            @RequestParam(name = "sort", required = false) String sort,
-            @AuthenticationPrincipal Ator ator) {
-        var pg = Paginacao.de(page, size, sort, ORDENAVEIS, Sort.by(Sort.Direction.DESC, "id"));
-        return PaginaResponse.de(service.listar(status, cooperadoId, clienteId, de, ate, ator, pg));
+    @Override
+    public ResponseEntity<ContratoPagina> listarContratos(ContratoStatus status, Long cooperadoId, Long clienteId,
+            LocalDate dataInicioDe, LocalDate dataInicioAte, Integer page, Integer size, String sort) {
+        var pg = Paginacao.de(page == null ? 0 : page, size == null ? 20 : size, sort, ORDENAVEIS,
+                Sort.by(Sort.Direction.DESC, "id"));
+        return ResponseEntity.ok(pagina(service.listar(status, cooperadoId, clienteId, dataInicioDe, dataInicioAte,
+                Ator.atual(), pg)));
     }
 
-    @GetMapping("/{id}")
-    public ContratoResponse detalhar(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.detalhar(id, ator);
+    @Override
+    public ResponseEntity<ContratoDetalhe> obterContrato(Long id) {
+        return ResponseEntity.ok(service.detalhar(id, Ator.atual()));
     }
 
-    @PutMapping("/{id}")
+    @Override
+    public ResponseEntity<PagamentoPagina> listarPagamentosDoContrato(Long id, Integer page, Integer size,
+            String sort) {
+        var pg = Paginacao.de(page == null ? 0 : page, size == null ? 20 : size, sort, ORDENAVEIS_PAGAMENTOS,
+                Sort.by("numeroParcela").and(Sort.by("id")));
+        return ResponseEntity.ok(paginaPagamentos(service.listarPagamentos(id, Ator.atual(), pg)));
+    }
+
+    @Override
     @PreAuthorize("hasAnyRole('MOTORISTA','ADMINISTRADOR')")
-    public ContratoResponse atualizar(@PathVariable("id") Long id, @Valid @RequestBody ContratoRequest r,
-            @AuthenticationPrincipal Ator ator) {
-        return service.atualizar(id, r, ator);
+    public ResponseEntity<Contrato> atualizarContrato(Long id, ContratoAtualizacao r) {
+        return ResponseEntity.ok(service.atualizar(id, r, Ator.atual()));
     }
 
-    @DeleteMapping("/{id}")
+    @Override
     @PreAuthorize("hasAnyRole('MOTORISTA','ADMINISTRADOR')")
-    public ResponseEntity<Void> excluir(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        service.excluir(id, ator);
+    public ResponseEntity<Void> excluirContrato(Long id) {
+        service.excluir(id, Ator.atual());
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/submissao")
+    @Override
     @PreAuthorize("hasAnyRole('MOTORISTA','ADMINISTRADOR')")
-    public ContratoResponse submeter(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.submeter(id, ator);
+    public ResponseEntity<Contrato> submeterContrato(Long id) {
+        return ResponseEntity.ok(service.submeter(id, Ator.atual()));
     }
 
-    @PostMapping("/{id}/aprovacao")
+    @Override
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ContratoResponse aprovar(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.aprovar(id, ator);
+    public ResponseEntity<Contrato> aprovarContrato(Long id) {
+        return ResponseEntity.ok(service.aprovar(id, Ator.atual()));
     }
 
-    @PostMapping("/{id}/reprovacao")
+    @Override
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ContratoResponse reprovar(@PathVariable("id") Long id, @Valid @RequestBody ReprovarRequest r,
-            @AuthenticationPrincipal Ator ator) {
-        return service.reprovar(id, r.motivo(), ator);
+    public ResponseEntity<Contrato> reprovarContrato(Long id, ReprovacaoRequest r) {
+        return ResponseEntity.ok(service.reprovar(id, r.getMotivo(), Ator.atual()));
     }
 
-    @PostMapping("/{id}/encerramento")
+    @Override
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ContratoResponse encerrar(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.encerrar(id, ator);
+    public ResponseEntity<Contrato> encerrarContrato(Long id) {
+        return ResponseEntity.ok(service.encerrar(id, Ator.atual()));
     }
 
-    @PostMapping("/{id}/cancelamento")
+    @Override
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ContratoResponse cancelar(@PathVariable("id") Long id, @AuthenticationPrincipal Ator ator) {
-        return service.cancelar(id, ator);
+    public ResponseEntity<Contrato> cancelarContrato(Long id) {
+        return ResponseEntity.ok(service.cancelar(id, Ator.atual()));
     }
 }

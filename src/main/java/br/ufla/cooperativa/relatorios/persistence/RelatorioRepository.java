@@ -1,8 +1,10 @@
 package br.ufla.cooperativa.relatorios.persistence;
 
-import br.ufla.cooperativa.contratos.StatusContrato;
-import br.ufla.cooperativa.despesas.OrigemDespesa;
-import br.ufla.cooperativa.pagamentos.StatusPagamento;
+import br.ufla.cooperativa.despesas.persistence.Despesa;
+import br.ufla.cooperativa.pagamentos.persistence.Pagamento;
+import br.ufla.gcc188.cooperativa.api.model.ContratoStatus;
+import br.ufla.gcc188.cooperativa.api.model.Origem;
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
@@ -27,16 +29,15 @@ public class RelatorioRepository {
                 .setParameter("coop", cooperadoId).setParameter("de", de).setParameter("ate", ate).getResultList();
     }
 
-    public List<Object[]> despesasDoCooperado(Long cooperadoId, LocalDate de, LocalDate ate) {
+    public List<Despesa> despesasDoCooperado(Long cooperadoId, LocalDate de, LocalDate ate) {
         return em.createQuery("""
-                select d.id, d.categoria, d.descricao, d.valor, d.dataDespesa
-                from Despesa d
+                select d from Despesa d
                 where d.cooperado.id = :coop and d.dataDespesa between :de and :ate
-                order by d.dataDespesa, d.id""", Object[].class)
+                order by d.dataDespesa, d.id""", Despesa.class)
                 .setParameter("coop", cooperadoId).setParameter("de", de).setParameter("ate", ate).getResultList();
     }
 
-    public BigDecimal somaPagamentos(String campoValor, String campoData, Collection<StatusPagamento> status,
+    public BigDecimal somaPagamentos(String campoValor, String campoData, Collection<PagamentoStatus> status,
             LocalDate de, LocalDate ate) {
         // campoValor e campoData vêm de constantes internas do serviço, nunca da requisição.
         BigDecimal v = em.createQuery("select sum(p." + campoValor + ") from Pagamento p where p.status in :st and p."
@@ -45,7 +46,7 @@ public class RelatorioRepository {
         return v == null ? BigDecimal.ZERO : v;
     }
 
-    public BigDecimal somaDespesas(OrigemDespesa origem, LocalDate de, LocalDate ate) {
+    public BigDecimal somaDespesas(Origem origem, LocalDate de, LocalDate ate) {
         BigDecimal v = em.createQuery("select sum(d.valor) from Despesa d where d.origem = :o and d.dataDespesa between :de and :ate",
                 BigDecimal.class).setParameter("o", origem).setParameter("de", de).setParameter("ate", ate).getSingleResult();
         return v == null ? BigDecimal.ZERO : v;
@@ -53,24 +54,24 @@ public class RelatorioRepository {
 
     public List<Object[]> inadimplenciaPorCliente(LocalDate hoje) {
         return em.createQuery("""
-                select cl.id, cl.nome, count(p), sum(p.valorBruto)
+                select cl.id, cl.nome, cl.documento, count(p), sum(p.valorBruto)
                 from Pagamento p join p.contrato c join c.cliente cl
                 where p.status = :st and p.dataVencimento < :hoje
-                group by cl.id, cl.nome order by sum(p.valorBruto) desc""", Object[].class)
-                .setParameter("st", StatusPagamento.PREVISTO).setParameter("hoje", hoje).getResultList();
+                group by cl.id, cl.nome, cl.documento order by sum(p.valorBruto) desc""", Object[].class)
+                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("hoje", hoje).getResultList();
     }
 
     public List<Object[]> inadimplenciaPorCooperado(LocalDate hoje) {
         return em.createQuery("""
-                select co.id, co.nome, count(p), sum(p.valorBruto)
+                select co.id, co.nome, co.matricula, count(p), sum(p.valorBruto)
                 from Pagamento p join p.contrato c join c.cooperado co
                 where p.status = :st and p.dataVencimento < :hoje
-                group by co.id, co.nome order by sum(p.valorBruto) desc""", Object[].class)
-                .setParameter("st", StatusPagamento.PREVISTO).setParameter("hoje", hoje).getResultList();
+                group by co.id, co.nome, co.matricula order by sum(p.valorBruto) desc""", Object[].class)
+                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("hoje", hoje).getResultList();
     }
 
     /** coop e cli: 0 significa "todos" (ids são sempre positivos). */
-    public long contarContratos(StatusContrato status, long coop, long cli) {
+    public long contarContratos(ContratoStatus status, long coop, long cli) {
         return em.createQuery("""
                 select count(c) from Contrato c
                 where c.status = :st and (:coop = 0L or c.cooperado.id = :coop) and (:cli = 0L or c.cliente.id = :cli)""",
@@ -78,7 +79,7 @@ public class RelatorioRepository {
     }
 
     /** Devolve {quantidade, soma do bruto} dos pagamentos no estado, com vencimento no intervalo, no escopo. */
-    public Object[] agregarPagamentos(StatusPagamento status, LocalDate de, LocalDate ate, long coop, long cli) {
+    public Object[] agregarPagamentos(PagamentoStatus status, LocalDate de, LocalDate ate, long coop, long cli) {
         return em.createQuery("""
                 select count(p), sum(p.valorBruto) from Pagamento p join p.contrato c
                 where p.status = :st and p.dataVencimento between :de and :ate
@@ -87,13 +88,13 @@ public class RelatorioRepository {
                 .setParameter("coop", coop).setParameter("cli", cli).getSingleResult();
     }
 
-    public List<Object[]> proximosVencimentos(LocalDate de, LocalDate ate, long coop, long cli, int limite) {
+    public List<Pagamento> proximosVencimentos(LocalDate de, LocalDate ate, long coop, long cli, int limite) {
         return em.createQuery("""
-                select p.id, c.id, p.dataVencimento, p.valorBruto from Pagamento p join p.contrato c
+                select p from Pagamento p join fetch p.contrato c
                 where p.status = :st and p.dataVencimento between :de and :ate
                   and (:coop = 0L or c.cooperado.id = :coop) and (:cli = 0L or c.cliente.id = :cli)
-                order by p.dataVencimento, p.id""", Object[].class)
-                .setParameter("st", StatusPagamento.PREVISTO).setParameter("de", de).setParameter("ate", ate)
+                order by p.dataVencimento, p.id""", Pagamento.class)
+                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("de", de).setParameter("ate", ate)
                 .setParameter("coop", coop).setParameter("cli", cli).setMaxResults(limite).getResultList();
     }
 }
