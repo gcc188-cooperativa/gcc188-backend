@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -92,6 +93,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RequisicaoInvalidaException.class)
     ResponseEntity<ProblemDetail> invalida(RequisicaoInvalidaException ex) {
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage(), null, null);
+    }
+
+    /** Parâmetros de consulta com encoding inválido falham no parser do Tomcat antes do binding (Design, tradução de exceções). */
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<ProblemDetail> parametroMalformado(InvalidParameterException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Parâmetros de consulta malformados", null, null);
     }
 
     @ExceptionHandler(RegraNegocioException.class)
