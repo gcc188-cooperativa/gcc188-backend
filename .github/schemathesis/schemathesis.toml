@@ -1,0 +1,15 @@
+hooks = [".github/schemathesis/hooks.py"]
+
+# Contrato validado contra a aplicação em execução (Design, verificações do backend e CA-14).
+# A autenticação é dinâmica: o login é feito no início da execução e o cookie ACCESS_TOKEN é
+# reaproveitado. O CSRF é de duplo envio; o token estático abaixo é aceito pelo backend de CI
+# porque cabeçalho e cookie são comparados entre si (SecurityConfig).
+[auth.dynamic.openapi.cookieAuth]
+path = "/auth/login"
+method = "post"
+payload = { email = "${SCHEMATHESIS_ADMIN_EMAIL}", senha = "${SCHEMATHESIS_ADMIN_PASSWORD}" }
+extract_from = "cookie"
+extract_selector = "ACCESS_TOKEN"
+
+[auth.openapi.csrfHeader]
+api_key = "schemathesis-csrf-token"
