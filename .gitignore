@@ -27,3 +27,7 @@ secrets/
 *.log
 .DS_Store
 Thumbs.db
+
+# Schemathesis (hooks Python)
+__pycache__/
+*.pyc
