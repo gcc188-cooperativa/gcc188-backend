@@ -61,6 +61,11 @@ class SharedExtraTest {
         assertThat(h.spring(new NoResourceFoundException(HttpMethod.GET, "/x", "x")).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(h.spring(new ErroSemDetalhe()).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        var malformado = h.parametroMalformado(
+                new org.apache.tomcat.util.http.InvalidParameterException("Invalid chunk"));
+        assertThat(malformado.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(malformado.getBody().getTitle()).isEqualTo("Requisição inválida");
     }
 
     @Test
