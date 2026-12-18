@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 /**
  * CRUD que relaciona quatro tabelas (contrato, cooperado, cliente e pagamento; RF-CTR-01, 02, 09 e 10):
@@ -395,6 +397,13 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void listar_ordenacaoInvalida_retorna400() throws Exception {
         mvc.perform(como(get("/api/v1/contratos?sort=descricao"), admin)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listar_paginacaoComDeslocamentoExcedido_retorna400ProblemJson() throws Exception {
+        mvc.perform(como(get("/api/v1/contratos?size=73&page=120497528"), admin))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     // =================================================================== UPDATE (RF-CTR-02)
