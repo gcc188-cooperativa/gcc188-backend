@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.7.1...v0.7.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **shared:** rejeitar deslocamento de paginação acima de int ([#186](https://github.com/gcc188-cooperativa/gcc188-backend/issues/186)) ([637e4c8](https://github.com/gcc188-cooperativa/gcc188-backend/commit/637e4c8730d98c1dd23398d5c2d3142c7012c0fc))
+
 ## [0.7.1](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.7.0...v0.7.1) (2026-12-18)
 
 
