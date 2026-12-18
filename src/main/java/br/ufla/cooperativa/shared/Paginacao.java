@@ -13,7 +13,7 @@ public final class Paginacao {
         if (page < 0) throw new RequisicaoInvalidaException("page deve ser maior ou igual a 0");
         if (size < 1 || size > 100) throw new RequisicaoInvalidaException("size deve estar entre 1 e 100");
         Sort s = padrao;
-        if (sort != null && !sort.isBlank()) {
+        if (sort != null) {
             String[] partes = sort.split(",");
             String campo = partes[0].trim();
             String propriedade = permitidos.get(campo);

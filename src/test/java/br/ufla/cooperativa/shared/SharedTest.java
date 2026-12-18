@@ -49,6 +49,8 @@ class SharedTest {
                 .isInstanceOf(RequisicaoInvalidaException.class);
         assertThatThrownBy(() -> Paginacao.de(0, 20, "nome,errado", permitidos, org.springframework.data.domain.Sort.by("id")))
                 .isInstanceOf(RequisicaoInvalidaException.class);
+        assertThatThrownBy(() -> Paginacao.de(0, 20, "", permitidos, org.springframework.data.domain.Sort.by("id")))
+                .isInstanceOf(RequisicaoInvalidaException.class);
     }
 
     @Test

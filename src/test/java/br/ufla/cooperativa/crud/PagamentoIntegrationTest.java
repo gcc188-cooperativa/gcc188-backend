@@ -2,6 +2,7 @@ package br.ufla.cooperativa.crud;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,9 +10,11 @@ import com.jayway.jsonpath.JsonPath;
 import br.ufla.cooperativa.shared.Ator;
 import br.ufla.gcc188.cooperativa.api.model.Papel;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class PagamentoIntegrationTest extends IntegrationTestBase {
 
@@ -127,5 +130,17 @@ class PagamentoIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk());
         mvc.perform(como(get("/api/v1/pagamentos/999999999"), admin)).andExpect(status().isNotFound());
         mvc.perform(como(get("/api/v1/contratos/999999999/pagamentos"), admin)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void parametrosDeConsultaVaziosRetornam400ProblemJson() throws Exception {
+        for (String parametro : List.of("status", "page", "size", "contrato_id", "em_atraso", "vencimento_de",
+                "sort")) {
+            mvc.perform(como(get("/api/v1/pagamentos").param(parametro, ""), admin))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+        // Parâmetros de texto sem restrição no contrato continuam aceitando valor vazio.
+        mvc.perform(como(get("/api/v1/clientes").param("nome", ""), admin)).andExpect(status().isOk());
     }
 }
