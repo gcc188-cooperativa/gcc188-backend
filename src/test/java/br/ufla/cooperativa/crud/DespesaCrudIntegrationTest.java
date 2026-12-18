@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ufla.cooperativa.shared.Ator;
 import br.ufla.gcc188.cooperativa.api.model.Papel;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -189,6 +190,20 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
                 "cooperado_id", coop.id(), "contrato_id", contratoOutro)))))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+    }
+
+    @Test
+    void valorAcimaDoLimiteOuComMaisDeDuasCasas_retorna400() throws Exception {
+        mvc.perform(como(post("/api/v1/despesas"), admin)
+                .content(json(despesa(Map.of("origem", "COOPERATIVA",
+                        "valor", new BigDecimal("10000000000.00"))))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("valor")));
+        mvc.perform(como(post("/api/v1/despesas"), admin)
+                .content(json(despesa(Map.of("origem", "COOPERATIVA",
+                        "valor", new BigDecimal("10.005"))))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("valor")));
     }
 
     @Test

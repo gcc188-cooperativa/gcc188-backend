@@ -90,6 +90,12 @@ public class ApiExceptionHandler {
         return resposta(st, st.getReasonPhrase(), er.getBody().getDetail() == null ? st.getReasonPhrase() : er.getBody().getDetail(), null, null);
     }
 
+    /** Campo com formato ou valor fora do contrato (ex.: valor monetário acima de NUMERIC(12,2)). */
+    @ExceptionHandler(CampoInvalidoException.class)
+    ResponseEntity<ProblemDetail> campoInvalido(CampoInvalidoException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", "Há campos inválidos", null, ex.getCampos());
+    }
+
     @ExceptionHandler(RequisicaoInvalidaException.class)
     ResponseEntity<ProblemDetail> invalida(RequisicaoInvalidaException ex) {
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage(), null, null);
