@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.7.0...v0.7.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **shared:** rejeitar parâmetros de consulta tipados vazios ([#182](https://github.com/gcc188-cooperativa/gcc188-backend/issues/182)) ([79b6cee](https://github.com/gcc188-cooperativa/gcc188-backend/commit/79b6ceedaa61e1896cc4ef79379fbe3463a9dc69))
+* **shared:** responder problem+json e validar valores monetários ([#179](https://github.com/gcc188-cooperativa/gcc188-backend/issues/179)) ([3493154](https://github.com/gcc188-cooperativa/gcc188-backend/commit/3493154cfe494ea244e2bf1bcfe7d47f12f6a1b5))
+
 ## [0.7.0](https://github.com/gcc188-cooperativa/gcc188-backend/compare/v0.6.2...v0.7.0) (2026-12-15)
 
 
