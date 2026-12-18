@@ -1,8 +1,12 @@
 package br.ufla.cooperativa.shared;
 
+import br.ufla.gcc188.cooperativa.api.model.PagamentoStatus;
 import br.ufla.gcc188.cooperativa.api.model.Papel;
+import br.ufla.cooperativa.clientes.web.ClienteController;
+import br.ufla.cooperativa.pagamentos.web.PagamentoController;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -12,6 +16,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -22,11 +27,14 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -61,6 +69,42 @@ class SharedExtraTest {
         assertThat(h.spring(new NoResourceFoundException(HttpMethod.GET, "/x", "x")).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(h.spring(new ErroSemDetalhe()).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        var malformado = h.parametroMalformado(
+                new org.apache.tomcat.util.http.InvalidParameterException("Invalid chunk"));
+        assertThat(malformado.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(malformado.getBody().getTitle()).isEqualTo("Requisição inválida");
+    }
+
+    @Test
+    void parametrosConsultaInterceptor() throws Exception {
+        var interceptor = new ParametrosConsultaInterceptor();
+        assertThat(interceptor.preHandle(new MockHttpServletRequest(), new MockHttpServletResponse(), new Object())).isTrue();
+
+        HandlerMethod pagamentos = new HandlerMethod(new PagamentoController(null),
+                PagamentoController.class.getMethod("listarPagamentos", Long.class, PagamentoStatus.class,
+                        LocalDate.class, LocalDate.class, Boolean.class, Integer.class, Integer.class, String.class));
+        MockHttpServletRequest vazio = new MockHttpServletRequest("GET", "/api/v1/pagamentos");
+        vazio.setParameter("status", "");
+        assertThatThrownBy(() -> interceptor.preHandle(vazio, new MockHttpServletResponse(), pagamentos))
+                .isInstanceOf(RequisicaoInvalidaException.class).hasMessageContaining("status");
+
+        MockHttpServletRequest multiplo = new MockHttpServletRequest("GET", "/api/v1/pagamentos");
+        multiplo.addParameter("status", "PAGO");
+        multiplo.addParameter("status", "");
+        assertThatThrownBy(() -> interceptor.preHandle(multiplo, new MockHttpServletResponse(), pagamentos))
+                .isInstanceOf(RequisicaoInvalidaException.class);
+
+        MockHttpServletRequest valido = new MockHttpServletRequest("GET", "/api/v1/pagamentos");
+        valido.setParameter("status", "PAGO");
+        assertThat(interceptor.preHandle(valido, new MockHttpServletResponse(), pagamentos)).isTrue();
+
+        HandlerMethod clientes = new HandlerMethod(new ClienteController(null),
+                ClienteController.class.getMethod("listarClientes", String.class, String.class, Boolean.class,
+                        Integer.class, Integer.class, String.class));
+        MockHttpServletRequest texto = new MockHttpServletRequest("GET", "/api/v1/clientes");
+        texto.setParameter("nome", "");
+        assertThat(interceptor.preHandle(texto, new MockHttpServletResponse(), clientes)).isTrue();
     }
 
     @Test

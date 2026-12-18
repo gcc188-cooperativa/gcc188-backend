@@ -254,14 +254,14 @@ public class ContratoService {
         c.setCooperado(coop);
         c.setCliente(cli);
         c.setDescricao(descricao.trim());
-        c.setValorTotal(valorTotal);
+        c.setValorTotal(Dinheiro.validarPositivo(valorTotal, "valor_total"));
         c.setModalidade(modalidade);
         c.setNumParcelas(n);
         c.setDiaVencimento(dia);
         c.setDataInicio(dataInicio);
         c.setDataFim(dataFim);
         c.setTaxaTipo(taxaTipo);
-        c.setTaxaValor(taxaValor);
+        c.setTaxaValor(Dinheiro.validarPositivo(taxaValor, "taxa_valor"));
     }
 
     /** Completude para submeter e aprovar: parcelas positivas e taxa dentro do valor bruto de cada parcela. */

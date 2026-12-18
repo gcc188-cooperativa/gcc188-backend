@@ -19,6 +19,9 @@ import org.springframework.web.servlet.HandlerMapping;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {
+    /** Atributo da requisição com o identificador, disponível também no encaminhamento para /error. */
+    public static final String ATRIBUTO_CORRELACAO = "correlation_id";
+
     private static final Logger log = LoggerFactory.getLogger("acesso");
 
     @Override
@@ -29,6 +32,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
             id = UUID.randomUUID().toString();
         }
         MDC.put("correlation_id", id);
+        req.setAttribute(ATRIBUTO_CORRELACAO, id);
         resp.setHeader("X-Request-Id", id);
         long inicio = System.nanoTime();
         try {

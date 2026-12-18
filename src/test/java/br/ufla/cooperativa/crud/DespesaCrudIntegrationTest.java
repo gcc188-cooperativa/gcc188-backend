@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ufla.cooperativa.shared.Ator;
 import br.ufla.gcc188.cooperativa.api.model.Papel;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -119,6 +120,8 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void naoEncontrado() throws Exception {
         mvc.perform(como(get("/api/v1/despesas/999999999"), admin)).andExpect(status().isNotFound());
+        mvc.perform(como(put("/api/v1/despesas/999999999"), admin).content(json(despesa(Map.of("versao", 0)))))
+                .andExpect(status().isNotFound());
         mvc.perform(como(delete("/api/v1/despesas/999999999"), admin)).andExpect(status().isNotFound());
     }
 
@@ -190,9 +193,43 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void valorAcimaDoLimiteOuComMaisDeDuasCasas_retorna400() throws Exception {
+        mvc.perform(como(post("/api/v1/despesas"), admin)
+                .content(json(despesa(Map.of("origem", "COOPERATIVA",
+                        "valor", new BigDecimal("10000000000.00"))))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("valor")));
+        mvc.perform(como(post("/api/v1/despesas"), admin)
+                .content(json(despesa(Map.of("origem", "COOPERATIVA",
+                        "valor", new BigDecimal("10.005"))))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("valor")));
+    }
+
+    @Test
     void motoristaNaoLancaDespesaDaCooperativa() throws Exception {
         mvc.perform(como(post("/api/v1/despesas"), mot).content(json(despesa(Map.of(
                 "origem", "COOPERATIVA")))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void motoristaNaoAtualizaDespesaDeOutroCooperadoNemMudaOProprioVinculo() throws Exception {
+        Coop outro = novoCooperando(admin);
+        long idOutro = idDe(corpo(mvc.perform(como(post("/api/v1/despesas"), admin)
+                .content(json(despesa(Map.of("cooperado_id", outro.id())))))
+                .andExpect(status().isCreated())));
+        Map<String, Object> deOutro = new LinkedHashMap<>(despesa(Map.of("cooperado_id", outro.id())));
+        deOutro.put("versao", 0);
+        mvc.perform(como(put("/api/v1/despesas/" + idOutro), mot).content(json(deOutro)))
+                .andExpect(status().isNotFound());
+
+        long idProprio = idDe(corpo(mvc.perform(como(post("/api/v1/despesas"), mot)
+                .content(json(despesa(Map.of("cooperado_id", coop.id())))))
+                .andExpect(status().isCreated())));
+        Map<String, Object> proprio = new LinkedHashMap<>(despesa(Map.of("cooperado_id", outro.id())));
+        proprio.put("versao", 0);
+        mvc.perform(como(put("/api/v1/despesas/" + idProprio), mot).content(json(proprio)))
                 .andExpect(status().isForbidden());
     }
 }

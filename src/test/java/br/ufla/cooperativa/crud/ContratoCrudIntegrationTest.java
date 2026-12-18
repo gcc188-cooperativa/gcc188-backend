@@ -245,6 +245,21 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void criar_valoresMonetariosForaDoLimiteOuComTresCasas_retorna400() throws Exception {
+        Map<String, Object> grande = corpoContrato(coop, cli);
+        grande.put("valor_total", new BigDecimal("10000000000.00"));
+        mvc.perform(como(post("/api/v1/contratos"), admin).content(json(grande)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("valor_total")));
+
+        Map<String, Object> tresCasas = corpoContrato(coop, cli);
+        tresCasas.put("taxa_valor", new BigDecimal("10.005"));
+        mvc.perform(como(post("/api/v1/contratos"), admin).content(json(tresCasas)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", hasItem("taxa_valor")));
+    }
+
+    @Test
     void submeter_aposInativarCooperado_retorna422RN13() throws Exception {
         long id = idDe(criarRascunho(mot));
         mvc.perform(como(patch("/api/v1/cooperados/" + coop.id() + "/situacao"), admin).content("{\"ativo\":false}"))

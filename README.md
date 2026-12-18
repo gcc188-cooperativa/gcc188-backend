@@ -11,7 +11,7 @@ Flyway, PostgreSQL, Spring Security com JWT em cookies (Nimbus JOSE).
 
 ## Como rodar
 
-O pacote de contrato (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`) é baixado do
+O pacote de contrato (`br.ufla.gcc188:cooperativa-api-contract:0.4.1`) é baixado do
 GitHub Packages, que exige autenticação mesmo em pacote público. Exporte um token com
 `read:packages` antes de rodar o Gradle (o CI usa `GITHUB_ACTOR`/`GITHUB_TOKEN`):
 
@@ -76,7 +76,7 @@ devolvem os modelos do contrato.
 
 ## Desvios e decisões a confirmar
 
-1. **Contrato (D06/D07):** consumido via Maven (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`,
+1. **Contrato (D06/D07):** consumido via Maven (`br.ufla.gcc188:cooperativa-api-contract:0.4.1`,
    GitHub Packages); os DTOs manuais e as enumerações de domínio foram substituídos pelos
    modelos e interfaces gerados. As divergências de contrato/backend estão documentadas em
    `gcc188-api-contract/docs/divergencias-backend.md`.
@@ -92,9 +92,14 @@ devolvem os modelos do contrato.
 8. Totais de despesas (RF-DSP-05) agregados em memória; relatórios usam JPQL com projeções.
 9. `login` e `refresh` são isentos de CSRF (o refresh usa cookie `SameSite=Strict`, conforme o contrato); demais `POST` exigem `X-XSRF-TOKEN`.
 10. Versão do Spring Boot fixada em `4.0.0` no catálogo (PD12): ajustar para a linha estável vigente.
-11. Não implementados: Schemathesis no CI, atualização de migrações sobre a última *tag*, k6.
+11. k6 (desempenho) é executado no repositório de infraestrutura, conforme o Design; o backend não o roda no próprio CI.
 
 ## Testes
 
 `./gradlew test` — unitários (taxa, parcelamento, estados, documentos), ArquiteturaTest (A1, A2, A3, A5, A6)
 e `FluxoContratoIntegrationTest` (PostgreSQL via Testcontainers; requer Docker): CA-01, CA-04, CA-05, CA-11.
+
+O CI também valida o contrato com Schemathesis contra a aplicação em execução e aplica as migrações da
+última *tag* seguidas das atuais no mesmo banco, deixando o Hibernate validar o esquema (CA-14). Os jobs
+`contrato` e `migracoes` ficam em `.github/workflows/ci.yml`, com a configuração do Schemathesis em
+`.github/schemathesis/`.
