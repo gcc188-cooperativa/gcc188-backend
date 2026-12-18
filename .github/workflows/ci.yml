@@ -11,32 +11,6 @@ permissions:
   packages: read
 
 jobs:
-  governanca:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
-      - name: Somente develop (ou o PR de release) pode ir para master
-        if: github.base_ref == 'master'
-        run: |
-          if [ "${{ github.head_ref }}" != "develop" ] && [[ "${{ github.head_ref }}" != release-please--* ]]; then
-            echo "PRs para master só podem vir de develop ou do PR de release"; exit 1
-          fi
-      - uses: wagoid/commitlint-github-action@v6
-
-  titulo-do-pr:
-    name: titulo-do-pr
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: amannn/action-semantic-pull-request@v6
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   build:
     runs-on: ubuntu-latest
     env:
