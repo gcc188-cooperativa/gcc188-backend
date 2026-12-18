@@ -11,7 +11,7 @@ Flyway, PostgreSQL, Spring Security com JWT em cookies (Nimbus JOSE).
 
 ## Como rodar
 
-O pacote de contrato (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`) é baixado do
+O pacote de contrato (`br.ufla.gcc188:cooperativa-api-contract:0.4.1`) é baixado do
 GitHub Packages, que exige autenticação mesmo em pacote público. Exporte um token com
 `read:packages` antes de rodar o Gradle (o CI usa `GITHUB_ACTOR`/`GITHUB_TOKEN`):
 
@@ -76,7 +76,7 @@ devolvem os modelos do contrato.
 
 ## Desvios e decisões a confirmar
 
-1. **Contrato (D06/D07):** consumido via Maven (`br.ufla.gcc188:cooperativa-api-contract:0.4.0`,
+1. **Contrato (D06/D07):** consumido via Maven (`br.ufla.gcc188:cooperativa-api-contract:0.4.1`,
    GitHub Packages); os DTOs manuais e as enumerações de domínio foram substituídos pelos
    modelos e interfaces gerados. As divergências de contrato/backend estão documentadas em
    `gcc188-api-contract/docs/divergencias-backend.md`.
