@@ -1,0 +1,16 @@
+name: governance
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  governanca:
+    uses: gcc188-cooperativa/.github/.github/workflows/governanca.yml@master
+    with:
+      base_branch: ${{ github.base_ref }}
+      source_guard: true
+    permissions:
+      contents: read
+      pull-requests: read
+      packages: read
