@@ -54,3 +54,33 @@ npm ci                 # instala commitlint/lefthook
 Os testes de integração usam Testcontainers e exigem Docker/Podman; se `DOCKER_HOST` não estiver definido, o build procura automaticamente o socket do Podman. O `check` exige 95% de instruções e linhas no JaCoCo. O `lefthook` valida `commit-msg` (commitlint) e roda os testes unitários no `pre-push`.
 
 `ArquiteturaTest` verifica A1, A2, A3, A5 e A6; `FluxoContratoIntegrationTest` cobre CA-01, CA-04, CA-05 e CA-11; `MigracaoAtualizacaoTest` valida CA-14. O CI também executa Schemathesis contra o contrato publicado (configuração em `.github/schemathesis/`).
+
+## CI
+
+| Job | O que verifica |
+| --- | --- |
+| `build` | build Gradle, testes com Testcontainers, cobertura de 95%, imagem Paketo e varredura Trivy (não bloqueante) |
+| `contrato` | Schemathesis contra a aplicação em execução, usando o pacote publicado do contrato |
+| `migracoes` | aplica as migrações da última tag `vX.Y.Z` e depois as atuais no mesmo banco (CA-14) |
+| `imagem-edge` | publica `edge` e `sha-<commit>` no GHCR a cada push em `develop`, após o `build` passar |
+| `codeql` | análise estática de segurança do código Java |
+| `governance` | título do PR, commits no padrão e origem permitida para `master` |
+
+## Ramos, releases e imagens
+
+- **Fluxo:** _Git Flow_ adaptado (Design, cap. 3). `develop` é o ramo de integração e padrão no GitHub; recebe PRs de `docs/*`, `feat/*`, `fix/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*` com _squash merge_. `master` recebe apenas promoções de `develop` ou o PR de release, por _merge commit_.
+- **Commits:** Conventional Commits com escopo válido em `commitlint.config.js` (módulos e `ci`, `deps`, `docs`, `build`, `config`). Exemplo: `feat(usuarios): inativar usuário (RF-USR-04)`. Requisitos e Design ficam em `gcc188-docs`.
+- **Versões:** o Release Please abre o PR de release a cada push em `master`; ao integrá-lo, cria a tag `vX.Y.Z` e a release (tags históricas usam `gcc188-backend-vX.Y.Z` até 0.5.0) e abre um PR de retorno `master → develop`. O `CHANGELOG.md` é gerado automaticamente.
+- **Imagens:** o pacote `ghcr.io/gcc188-cooperativa/gcc188-backend` é público. `edge` e `sha-<commit>` são publicados a cada push em `develop`; `X.Y.Z` é publicado quando a tag é criada em `master`. O workflow `release.yml` também cria o PR de retorno para `develop`.
+
+## Decisões e desvios registrados
+
+- **Contrato:** os DTOs e enumerações manuais foram substituídos pelos modelos e interfaces gerados do pacote Maven; divergências históricas estão em `gcc188-api-contract/docs/divergencias-backend.md`.
+- **Mapeamento:** MapStruct (D12) não é usado; os mapeamentos são manuais (`paraResponse`). Lombok é usado nas entidades.
+- **Qualidade:** Spotless/Checkstyle não fazem parte do build; JaCoCo exige 95% de instruções e linhas (acima dos 70% do RNF-11).
+- **Banco:** `cpf` e `token_hash` são `VARCHAR` (não `CHAR`) para manter o `ddl-auto=validate` do Hibernate.
+- **ArchUnit:** A4 não é aplicada porque entidades de módulos distintos se associam por JPA; A1, A2, A3, A5 e A6 são verificadas em `ArquiteturaTest`.
+- **Regras de negócio:** RN03 só é comparada ao valor bruto da parcela ao submeter/aprovar (CA-02 parte de rascunho); quem elabora o contrato não pode aprová-lo (RN12 → 422).
+- **Relatórios:** totais de despesas (RF-DSP-05) são agregados em memória e relatórios usam JPQL com projeções.
+- **Segurança:** `login` e `refresh` são isentos de CSRF (o refresh usa cookie `SameSite=Strict`); os demais `POST` exigem `X-XSRF-TOKEN`.
+- **Desempenho:** o teste k6 (RNF-10) roda no `gcc188-infra`, não neste repositório.
