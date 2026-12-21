@@ -231,8 +231,8 @@ class UsuarioCrudIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void atualizar_papelDeUsuarioVinculadoAUmCooperando_retorna422RN14() throws Exception {
-        Coop coop = novoCooperando(admin);
+    void atualizar_papelDeUsuarioVinculadoAUmCooperado_retorna422RN14() throws Exception {
+        Coop coop = novoCooperado(admin);
         String atual = corpo(mvc.perform(como(get("/api/v1/usuarios/" + coop.usuarioId()), admin)).andExpect(status().isOk()));
         String email = com.jayway.jsonpath.JsonPath.read(atual, "$.email");
         long versao = numero(atual, "$.versao");

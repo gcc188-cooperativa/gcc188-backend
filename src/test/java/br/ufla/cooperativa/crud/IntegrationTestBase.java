@@ -39,7 +39,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @ActiveProfiles("test")
 public abstract class IntegrationTestBase {
 
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     static {
         POSTGRES.start();
@@ -142,7 +142,7 @@ public abstract class IntegrationTestBase {
         }
     }
 
-    protected Coop novoCooperando(Ator admin) throws Exception {
+    protected Coop novoCooperado(Ator admin) throws Exception {
         String corpo = corpo(mvc.perform(como(post("/api/v1/cooperados"), admin).content(json(Map.of(
                 "matricula", "M" + UUID.randomUUID().toString().substring(0, 8),
                 "nome", "Motorista Teste",

@@ -22,7 +22,7 @@ class ContratoAcoesIntegrationTest extends IntegrationTestBase {
     void f() throws Exception {
         admin = novoAtor(Papel.ADMINISTRADOR);
         outroAdmin = novoAtor(Papel.ADMINISTRADOR);
-        coop = novoCooperando(admin);
+        coop = novoCooperado(admin);
         cli = novoCliente(admin);
         mot = coop.ator();
     }

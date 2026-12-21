@@ -28,7 +28,7 @@ class RelatorioIntegrationTest extends IntegrationTestBase {
         admin = novoAtor(Papel.ADMINISTRADOR);
         outroAdmin = novoAtor(Papel.ADMINISTRADOR);
         financeiro = novoAtor(Papel.FINANCEIRO);
-        coop = novoCooperando(admin);
+        coop = novoCooperado(admin);
         cli = novoCliente(admin);
         mot = coop.ator();
         // contrato ativo para gerar pagamentos

@@ -25,7 +25,7 @@ class MigracaoAtualizacaoTest {
         Assumptions.assumeTrue(dirTag != null && !dirTag.isBlank(),
                 "defina MIGRACOES_TAG_DIR com as migrações da última tag");
 
-        try (PostgreSQLContainer pg = new PostgreSQLContainer("postgres:17-alpine")) {
+        try (PostgreSQLContainer pg = new PostgreSQLContainer("postgres:18-alpine")) {
             pg.start();
 
             Flyway.configure()

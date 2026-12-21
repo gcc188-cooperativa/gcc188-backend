@@ -40,7 +40,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     void fixtures() throws Exception {
         admin = novoAtor(Papel.ADMINISTRADOR);
         outroAdmin = novoAtor(Papel.ADMINISTRADOR);
-        coop = novoCooperando(admin);
+        coop = novoCooperado(admin);
         cli = novoCliente(admin);
         mot = coop.ator();
     }
@@ -121,8 +121,8 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void criar_motoristaParaOutroCooperando_retorna403() throws Exception {
-        Coop outro = novoCooperando(admin);
+    void criar_motoristaParaOutroCooperado_retorna403() throws Exception {
+        Coop outro = novoCooperado(admin);
         mvc.perform(como(post("/api/v1/contratos"), mot).content(json(corpoContrato(outro, cli))))
                 .andExpect(status().isForbidden());
     }
@@ -321,7 +321,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void detalhar_outroMotorista_retorna404() throws Exception {
         long id = idDe(criarRascunho(mot));
-        mvc.perform(como(get("/api/v1/contratos/" + id), novoCooperando(admin).ator()))
+        mvc.perform(como(get("/api/v1/contratos/" + id), novoCooperado(admin).ator()))
                 .andExpect(status().isNotFound());
     }
 
@@ -340,7 +340,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void listar_motoristaVeSomenteOsProprios() throws Exception {
         criarRascunho(mot);
-        Coop outro = novoCooperando(admin);
+        Coop outro = novoCooperado(admin);
         mvc.perform(como(post("/api/v1/contratos"), outro.ator()).content(json(corpoContrato(outro, cli))))
                 .andExpect(status().isCreated());
         mvc.perform(como(get("/api/v1/contratos"), mot))
@@ -475,7 +475,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void editar_contratoDeOutroMotorista_retorna404() throws Exception {
         long id = idDe(criarRascunho(mot));
-        Coop outro = novoCooperando(admin);
+        Coop outro = novoCooperado(admin);
         Map<String, Object> m = corpoContrato(outro, cli);
         m.put("versao", 0);
         mvc.perform(como(put("/api/v1/contratos/" + id), outro.ator()).content(json(m)))
@@ -516,7 +516,7 @@ class ContratoCrudIntegrationTest extends IntegrationTestBase {
     @Test
     void excluir_contratoDeOutroMotorista_retorna404() throws Exception {
         long id = idDe(criarRascunho(mot));
-        mvc.perform(como(delete("/api/v1/contratos/" + id), novoCooperando(admin).ator()))
+        mvc.perform(como(delete("/api/v1/contratos/" + id), novoCooperado(admin).ator()))
                 .andExpect(status().isNotFound());
     }
 
