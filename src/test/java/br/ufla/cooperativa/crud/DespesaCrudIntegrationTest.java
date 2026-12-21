@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class DespesaCrudIntegrationTest extends IntegrationTestBase {
 
@@ -190,6 +192,20 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
                 "cooperado_id", coop.id(), "contrato_id", contratoOutro)))))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.codigo_regra").value("RN08"));
+    }
+
+    @Test
+    void descricaoComCaractereNulo_retorna400() throws Exception {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("origem", "COOPERATIVA");
+        m.put("categoria", "OUTROS");
+        m.put("descricao", "00\\u000000");
+        m.put("valor", new BigDecimal("0.01"));
+        m.put("data_despesa", "2026-12-20");
+        mvc.perform(como(post("/api/v1/despesas"), admin).content(json(m)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.campos_invalidos[*].campo", org.hamcrest.Matchers.hasItem("descricao")));
     }
 
     @Test

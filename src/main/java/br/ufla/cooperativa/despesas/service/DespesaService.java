@@ -153,7 +153,7 @@ public class DespesaService {
         }
         d.setOrigem(origem);
         d.setCategoria(categoria);
-        d.setDescricao(descricao.trim());
+        d.setDescricao(Texto.validar(descricao, "descricao").trim());
         d.setValor(Dinheiro.validarPositivo(valor, "valor"));
         d.setDataDespesa(dataDespesa);
         d.setCooperado(coop);

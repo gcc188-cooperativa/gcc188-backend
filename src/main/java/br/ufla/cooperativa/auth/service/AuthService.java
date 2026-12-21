@@ -52,7 +52,8 @@ public class AuthService {
     /** Mesma resposta para e-mail inexistente, senha errada, conta inativa ou bloqueada. */
     @Transactional(noRollbackFor = NaoAutenticadoException.class)
     public Sessao login(String email, String senha) {
-        Usuario u = usuarios.findByEmailIgnoreCase(email.trim()).orElse(null);
+        String e = Texto.validar(email, "email").trim();
+        Usuario u = usuarios.findByEmailIgnoreCase(e).orElse(null);
         if (u == null) {
             encoder.matches(senha, hashFalso);
             throw falha();

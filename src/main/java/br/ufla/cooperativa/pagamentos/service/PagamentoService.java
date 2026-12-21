@@ -80,7 +80,7 @@ public class PagamentoService {
         p.setStatus(PagamentoStatus.PAGO);
         p.setDataBaixa(r.getDataBaixa());
         p.setBaixadoPorId(ator.id());
-        p.setObservacao(r.getObservacao());
+        p.setObservacao(Texto.validar(r.getObservacao(), "observacao"));
         repo.saveAndFlush(p);
         return paraResponse(p);
     }
@@ -109,7 +109,7 @@ public class PagamentoService {
         p.setStatus(PagamentoStatus.PREVISTO);
         p.setDataBaixa(null);
         p.setBaixadoPorId(null);
-        p.setObservacao(r.getJustificativa().trim());
+        p.setObservacao(Texto.validar(r.getJustificativa(), "justificativa").trim());
         repo.saveAndFlush(p);
         return paraResponse(p);
     }
