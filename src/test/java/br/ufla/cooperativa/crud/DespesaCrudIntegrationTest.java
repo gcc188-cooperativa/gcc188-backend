@@ -26,7 +26,7 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
     void fixtures() throws Exception {
         admin = novoAtor(Papel.ADMINISTRADOR);
         financeiro = novoAtor(Papel.FINANCEIRO);
-        coop = novoCooperando(admin);
+        coop = novoCooperado(admin);
         mot = coop.ator();
     }
 
@@ -184,7 +184,7 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.codigo_regra").value("RN08"));
 
-        Coop outro = novoCooperando(admin);
+        Coop outro = novoCooperado(admin);
         long contratoOutro = criarContrato(outro, null);
         mvc.perform(como(post("/api/v1/despesas"), admin).content(json(despesa(Map.of(
                 "cooperado_id", coop.id(), "contrato_id", contratoOutro)))))
@@ -215,7 +215,7 @@ class DespesaCrudIntegrationTest extends IntegrationTestBase {
 
     @Test
     void motoristaNaoAtualizaDespesaDeOutroCooperadoNemMudaOProprioVinculo() throws Exception {
-        Coop outro = novoCooperando(admin);
+        Coop outro = novoCooperado(admin);
         long idOutro = idDe(corpo(mvc.perform(como(post("/api/v1/despesas"), admin)
                 .content(json(despesa(Map.of("cooperado_id", outro.id())))))
                 .andExpect(status().isCreated())));

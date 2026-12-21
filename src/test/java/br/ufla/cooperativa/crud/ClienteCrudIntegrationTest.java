@@ -24,7 +24,7 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
     @BeforeEach
     void ator() throws Exception {
         admin = novoAtor(Papel.ADMINISTRADOR);
-        Coop coop = novoCooperando(admin);
+        Coop coop = novoCooperado(admin);
         mot = coop.ator();
     }
 

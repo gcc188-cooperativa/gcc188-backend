@@ -85,7 +85,7 @@ class AuthIntegrationTest extends IntegrationTestBase {
     @Test
     void meForMotoristaAndCliente() throws Exception {
         // create cooperado
-        Coop c = novoCooperando(admin);
+        Coop c = novoCooperado(admin);
         Ator mot = c.ator();
         mvc.perform(como(get("/api/v1/auth/me"), mot)).andExpect(status().isOk());
         // cliente
