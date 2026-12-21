@@ -46,10 +46,13 @@ public class ClienteService {
     public br.ufla.gcc188.cooperativa.api.model.Cliente cadastrar(ClienteCriacao r) {
         validarDocumento(r.getDocumento());
         if (repo.existsByDocumento(r.getDocumento())) throw new ConflitoException("Documento já cadastrado", "documento");
-        Usuario u = usuarios.criarInterno(r.getNome(), r.getUsuario().getEmail(), r.getUsuario().getSenha(), Papel.CLIENTE);
+        String nome = Texto.validar(r.getNome(), "nome").trim();
+        Texto.validar(r.getTelefone(), "telefone");
+        Texto.validar(r.getEmailContato(), "email_contato");
+        Usuario u = usuarios.criarInterno(nome, r.getUsuario().getEmail(), r.getUsuario().getSenha(), Papel.CLIENTE);
         Cliente c = new Cliente();
         c.setUsuarioId(u.getId());
-        c.setNome(r.getNome().trim());
+        c.setNome(nome);
         c.setDocumento(r.getDocumento());
         c.setTelefone(r.getTelefone());
         c.setEmailContato(r.getEmailContato());
@@ -59,6 +62,8 @@ public class ClienteService {
     @Transactional(readOnly = true)
     public Page<br.ufla.gcc188.cooperativa.api.model.Cliente> listar(String nome, String documento, Boolean ativo,
             Ator ator, Pageable pg) {
+        Texto.validar(nome, "nome");
+        Texto.validar(documento, "documento");
         List<Specification<Cliente>> f = new ArrayList<>();
         if (nome != null && !nome.isBlank())
             f.add((root, q, cb) -> cb.like(cb.lower(root.get("nome")), "%" + nome.trim().toLowerCase() + "%"));
@@ -78,10 +83,10 @@ public class ClienteService {
         validarDocumento(r.getDocumento());
         Cliente c = exigir(id);
         if (repo.existsByDocumentoAndIdNot(r.getDocumento(), id)) throw new ConflitoException("Documento já cadastrado", "documento");
-        c.setNome(r.getNome().trim());
+        c.setNome(Texto.validar(r.getNome(), "nome").trim());
         c.setDocumento(r.getDocumento());
-        c.setTelefone(r.getTelefone());
-        c.setEmailContato(r.getEmailContato());
+        c.setTelefone(Texto.validar(r.getTelefone(), "telefone"));
+        c.setEmailContato(Texto.validar(r.getEmailContato(), "email_contato"));
         return paraResponse(repo.saveAndFlush(c));
     }
 

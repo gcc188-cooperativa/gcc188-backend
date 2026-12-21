@@ -190,7 +190,7 @@ public class ContratoService {
     public br.ufla.gcc188.cooperativa.api.model.Contrato reprovar(Long id, String motivo, Ator ator) {
         Contrato c = carregar(id, ator);
         c.setStatus(ContratoEstados.aplicar(c.getStatus(), Acao.REPROVAR));
-        c.setMotivoReprovacao(motivo.trim());
+        c.setMotivoReprovacao(Texto.validar(motivo, "motivo").trim());
         repo.saveAndFlush(c);
         return paraResponse(c);
     }
@@ -253,7 +253,7 @@ public class ContratoService {
         }
         c.setCooperado(coop);
         c.setCliente(cli);
-        c.setDescricao(descricao.trim());
+        c.setDescricao(Texto.validar(descricao, "descricao").trim());
         c.setValorTotal(Dinheiro.validarPositivo(valorTotal, "valor_total"));
         c.setModalidade(modalidade);
         c.setNumParcelas(n);

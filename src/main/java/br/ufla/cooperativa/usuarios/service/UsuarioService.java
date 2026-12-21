@@ -52,10 +52,11 @@ public class UsuarioService {
     @Transactional
     public Usuario criarInterno(String nome, String email, String senha, Papel papel) {
         politica.validar(senha, "senha");
-        String e = email.trim();
+        String n = Texto.validar(nome, "nome").trim();
+        String e = Texto.validar(email, "email").trim();
         if (repo.existsByEmailIgnoreCase(e)) throw new ConflitoException("E-mail já cadastrado", "email");
         Usuario u = new Usuario();
-        u.setNome(nome.trim());
+        u.setNome(n);
         u.setEmail(e);
         u.setSenhaHash(encoder.encode(senha));
         u.setPapel(papel);
@@ -86,9 +87,9 @@ public class UsuarioService {
         if ((vinculado || paraVinculado) && r.getPapel() != u.getPapel()) {
             throw new RegraNegocioException("RN14", "papel", "O papel de usuários vinculados a cooperado ou cliente não pode ser alterado");
         }
-        String e = r.getEmail().trim();
+        String e = Texto.validar(r.getEmail(), "email").trim();
         if (repo.existsByEmailIgnoreCaseAndIdNot(e, id)) throw new ConflitoException("E-mail já cadastrado", "email");
-        u.setNome(r.getNome().trim());
+        u.setNome(Texto.validar(r.getNome(), "nome").trim());
         u.setEmail(e);
         u.setPapel(r.getPapel());
         repo.saveAndFlush(u);

@@ -37,6 +37,9 @@ public class CooperadoService {
     @Transactional
     public br.ufla.gcc188.cooperativa.api.model.Cooperado cadastrar(CooperadoCriacao r) {
         validarCpf(r.getCpf());
+        Texto.validar(r.getMatricula(), "matricula");
+        Texto.validar(r.getNome(), "nome");
+        Texto.validar(r.getTelefone(), "telefone");
         if (repo.existsByMatricula(r.getMatricula())) throw new ConflitoException("Matrícula já cadastrada", "matricula");
         if (repo.existsByCpf(r.getCpf())) throw new ConflitoException("CPF já cadastrado", "cpf");
         Usuario u = usuarios.criarInterno(r.getNome(), r.getUsuario().getEmail(), r.getUsuario().getSenha(), Papel.MOTORISTA);
@@ -53,6 +56,8 @@ public class CooperadoService {
     @Transactional(readOnly = true)
     public Page<br.ufla.gcc188.cooperativa.api.model.Cooperado> listar(String nome, String matricula, Boolean ativo,
             Pageable pg) {
+        Texto.validar(nome, "nome");
+        Texto.validar(matricula, "matricula");
         List<Specification<Cooperado>> f = new ArrayList<>();
         if (nome != null && !nome.isBlank())
             f.add((root, q, cb) -> cb.like(cb.lower(root.get("nome")), "%" + nome.trim().toLowerCase() + "%"));
@@ -73,10 +78,10 @@ public class CooperadoService {
         Cooperado c = exigir(id);
         if (repo.existsByMatriculaAndIdNot(r.getMatricula(), id)) throw new ConflitoException("Matrícula já cadastrada", "matricula");
         if (repo.existsByCpfAndIdNot(r.getCpf(), id)) throw new ConflitoException("CPF já cadastrado", "cpf");
-        c.setMatricula(r.getMatricula().trim());
-        c.setNome(r.getNome().trim());
+        c.setMatricula(Texto.validar(r.getMatricula(), "matricula").trim());
+        c.setNome(Texto.validar(r.getNome(), "nome").trim());
         c.setCpf(r.getCpf());
-        c.setTelefone(r.getTelefone());
+        c.setTelefone(Texto.validar(r.getTelefone(), "telefone"));
         c.setDataIngresso(r.getDataIngresso());
         return paraResponse(repo.saveAndFlush(c));
     }
