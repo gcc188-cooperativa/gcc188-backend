@@ -117,6 +117,7 @@ class SharedExtraTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void escopoTodasAsVariantes() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<?> query = mock(CriteriaQuery.class);
