@@ -11,6 +11,11 @@ java {
     toolchain { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.withType<JavaCompile>().configureEach {
+    // Warnings de unchecked/depreciação no código do projeto quebram o build.
+    options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:deprecation", "-Werror"))
+}
+
 repositories {
     maven {
         name = "GitHubPackages"
