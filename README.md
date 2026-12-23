@@ -2,7 +2,7 @@
 
 API REST do sistema de gestão da cooperativa de transportes, implementada conforme o *Levantamento de Requisitos* e o *Design* de `gcc188-docs`. Consome o contrato `br.ufla.gcc188:cooperativa-api-contract` (versão fixada em `gradle/libs.versions.toml`) e implementa as interfaces geradas pelo `gcc188-api-contract`.
 
-**Stack:** Java 25, Spring Boot 4.2.0, Spring Data JPA/Hibernate, Flyway, PostgreSQL 18, Spring Security com JWT em cookies (Nimbus JOSE), Jakarta Bean Validation, Testcontainers, ArchUnit e JaCoCo. Build com Gradle 9.1.0 (Kotlin DSL).
+**Stack:** Java 25, Spring Boot 4.2.X, Spring Data JPA/Hibernate, Flyway, PostgreSQL 18, Spring Security com JWT em cookies (Nimbus JOSE), Jakarta Bean Validation, Testcontainers, ArchUnit e JaCoCo. Build com Gradle 9.9.X (Kotlin DSL).
 
 ## Início rápido (desenvolvimento)
 
@@ -15,10 +15,12 @@ export GITHUB_TOKEN="<token com read:packages>"
 docker run -d --name pg -e POSTGRES_DB=cooperativa -e POSTGRES_USER=cooperativa \
   -e POSTGRES_PASSWORD=cooperativa -p 5432:5432 postgres:18
 
+export APP_BOOTSTRAP_ADMIN_EMAIL="<e-mail do administrador>"
+export APP_BOOTSTRAP_ADMIN_PASSWORD="<senha com 12 ou mais caracteres>"
 SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
 ```
 
-No perfil `dev`, a API sobe em `http://localhost:8080`, usa cookies sem `Secure` e cria o administrador `admin@cooperativa.local` / `Troque-me-agora-123` (troca de senha obrigatória no primeiro acesso). O Actuator fica na porta `8081` e não deve ser publicado.
+No perfil `dev`, a API sobe em `http://localhost:8080`, usa cookies sem `Secure` e cria o administrador inicial somente se `app.bootstrap.admin.email` e `app.bootstrap.admin.password` (ou `APP_BOOTSTRAP_ADMIN_EMAIL`/`APP_BOOTSTRAP_ADMIN_PASSWORD`) forem definidos, com troca de senha obrigatória no primeiro acesso. Em desenvolvimento local, o `gcc188-infra` gera essas credenciais em `secrets/` com `scripts/init-env.sh`, sem credencial fixa. O Actuator fica na porta `8081` e não deve ser publicado.
 
 Em produção, forneça por `/run/secrets/` (`spring.config.import=optional:configtree:/run/secrets/`) ou variáveis de ambiente: `spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret` (≥ 32 bytes), `app.bootstrap.admin.email` e `app.bootstrap.admin.password`. O perfil `prod` usa cookies `Secure` e logs JSON.
 
