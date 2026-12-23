@@ -41,8 +41,6 @@ jobs:
     env:
       GITHUB_ACTOR: ${{ github.actor }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      ADMIN_EMAIL: admin@cooperativa.local
-      ADMIN_PASSWORD: Troque-me-agora-123
     services:
       postgres:
         image: postgres:18-alpine
@@ -80,9 +78,14 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/cooperativa
           DB_USER: cooperativa
           DB_PASSWORD: cooperativa
-          APP_BOOTSTRAP_ADMIN_EMAIL: ${{ env.ADMIN_EMAIL }}
-          APP_BOOTSTRAP_ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: |
+          email="admin-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@cooperativa.local"
+          password="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
+          echo "::add-mask::${password}"
+          echo "ADMIN_EMAIL=${email}" >> "$GITHUB_ENV"
+          echo "ADMIN_PASSWORD=${password}" >> "$GITHUB_ENV"
+          export APP_BOOTSTRAP_ADMIN_EMAIL="${email}"
+          export APP_BOOTSTRAP_ADMIN_PASSWORD="${password}"
           nohup ./gradlew bootRun > /tmp/backend.log 2>&1 &
           for _ in $(seq 1 180); do
             curl -fsS http://localhost:8081/actuator/health 2>/dev/null | grep -q '"UP"' && exit 0
@@ -94,7 +97,8 @@ jobs:
         run: |
           email="$ADMIN_EMAIL"
           inicial="$ADMIN_PASSWORD"
-          nova='SenhaSchemathesis123'
+          nova="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
+          echo "::add-mask::${nova}"
           rm -f /tmp/cookies
           curl -fsS -c /tmp/cookies -H 'Content-Type: application/json' \
             -d "{\"email\":\"${email}\",\"senha\":\"${inicial}\"}" \
