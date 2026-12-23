@@ -41,6 +41,8 @@ jobs:
     env:
       GITHUB_ACTOR: ${{ github.actor }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ADMIN_EMAIL: admin@cooperativa.local
+      ADMIN_PASSWORD: Troque-me-agora-123
     services:
       postgres:
         image: postgres:18-alpine
@@ -78,6 +80,8 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/cooperativa
           DB_USER: cooperativa
           DB_PASSWORD: cooperativa
+          APP_BOOTSTRAP_ADMIN_EMAIL: ${{ env.ADMIN_EMAIL }}
+          APP_BOOTSTRAP_ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: |
           nohup ./gradlew bootRun > /tmp/backend.log 2>&1 &
           for _ in $(seq 1 180); do
@@ -88,8 +92,8 @@ jobs:
           exit 1
       - name: Trocar a senha inicial do administrador
         run: |
-          email=admin@cooperativa.local
-          inicial='Troque-me-agora-123'
+          email="$ADMIN_EMAIL"
+          inicial="$ADMIN_PASSWORD"
           nova='SenhaSchemathesis123'
           rm -f /tmp/cookies
           curl -fsS -c /tmp/cookies -H 'Content-Type: application/json' \
