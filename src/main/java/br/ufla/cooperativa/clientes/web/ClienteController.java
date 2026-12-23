@@ -4,6 +4,7 @@ import br.ufla.cooperativa.clientes.service.ClienteService;
 import br.ufla.cooperativa.shared.*;
 import br.ufla.gcc188.cooperativa.api.ClientesApi;
 import br.ufla.gcc188.cooperativa.api.model.Cliente;
+import br.ufla.gcc188.cooperativa.api.model.ClienteConsulta;
 import br.ufla.gcc188.cooperativa.api.model.ClienteCriacao;
 import br.ufla.gcc188.cooperativa.api.model.ClienteDados;
 import br.ufla.gcc188.cooperativa.api.model.ClientePagina;
@@ -27,7 +28,7 @@ public class ClienteController implements ClientesApi {
         this.service = service;
     }
 
-    private static ClientePagina pagina(Page<Cliente> p) {
+    private static ClientePagina pagina(Page<ClienteConsulta> p) {
         return new ClientePagina().content(p.getContent()).page(p.getNumber()).size(p.getSize())
                 .totalElements(p.getTotalElements()).totalPages(p.getTotalPages());
     }
@@ -49,7 +50,7 @@ public class ClienteController implements ClientesApi {
     }
 
     @Override
-    public ResponseEntity<Cliente> obterCliente(Long id) {
+    public ResponseEntity<ClienteConsulta> obterCliente(Long id) {
         return ResponseEntity.ok(service.buscar(id, Ator.atual()));
     }
 

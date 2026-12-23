@@ -5,6 +5,7 @@ import br.ufla.cooperativa.clientes.persistence.ClienteRepository;
 import br.ufla.cooperativa.shared.*;
 import br.ufla.cooperativa.usuarios.persistence.Usuario;
 import br.ufla.cooperativa.usuarios.service.UsuarioService;
+import br.ufla.gcc188.cooperativa.api.model.ClienteConsulta;
 import br.ufla.gcc188.cooperativa.api.model.ClienteCriacao;
 import br.ufla.gcc188.cooperativa.api.model.ClienteDados;
 import br.ufla.gcc188.cooperativa.api.model.Papel;
@@ -33,13 +34,19 @@ public class ClienteService {
                 .criadoEm(Modelos.dataHora(c.getCriadoEm())).atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()));
     }
 
-    private static br.ufla.gcc188.cooperativa.api.model.Cliente identificacao(Cliente c) {
-        return new br.ufla.gcc188.cooperativa.api.model.Cliente()
-                .id(c.getId()).nome(c.getNome()).documento(c.getDocumento()).ativo(c.isAtivo());
+    private static ClienteConsulta consultaCompleta(Cliente c) {
+        return new ClienteConsulta()
+                .id(c.getId()).usuarioId(c.getUsuarioId()).nome(c.getNome()).documento(c.getDocumento())
+                .telefone(c.getTelefone()).emailContato(c.getEmailContato()).ativo(c.isAtivo())
+                .criadoEm(Modelos.dataHora(c.getCriadoEm())).atualizadoEm(Modelos.dataHora(c.getAtualizadoEm()));
     }
 
-    private static br.ufla.gcc188.cooperativa.api.model.Cliente conforme(Cliente c, Ator ator) {
-        return ator.is(Papel.MOTORISTA) ? identificacao(c) : paraResponse(c);
+    private static ClienteConsulta identificacao(Cliente c) {
+        return new ClienteConsulta().id(c.getId()).nome(c.getNome()).documento(c.getDocumento());
+    }
+
+    private static ClienteConsulta conforme(Cliente c, Ator ator) {
+        return ator.is(Papel.MOTORISTA) ? identificacao(c) : consultaCompleta(c);
     }
 
     @Transactional
@@ -60,7 +67,7 @@ public class ClienteService {
     }
 
     @Transactional(readOnly = true)
-    public Page<br.ufla.gcc188.cooperativa.api.model.Cliente> listar(String nome, String documento, Boolean ativo,
+    public Page<ClienteConsulta> listar(String nome, String documento, Boolean ativo,
             Ator ator, Pageable pg) {
         Texto.validar(nome, "nome");
         Texto.validar(documento, "documento");
@@ -73,7 +80,7 @@ public class ClienteService {
     }
 
     @Transactional(readOnly = true)
-    public br.ufla.gcc188.cooperativa.api.model.Cliente buscar(Long id, Ator ator) {
+    public ClienteConsulta buscar(Long id, Ator ator) {
         if (ator.is(Papel.CLIENTE) && !id.equals(ator.vinculo())) throw naoEncontrado();
         return conforme(exigir(id), ator);
     }

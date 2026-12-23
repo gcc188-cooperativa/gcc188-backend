@@ -1,6 +1,7 @@
 package br.ufla.cooperativa.crud;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,9 +39,11 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
 
     @Test
     void crudBasico() throws Exception {
-        String criado = corpo(mvc.perform(como(post("/api/v1/clientes"), admin).content(json(corpo())))
+        Map<String, Object> dados = corpo();
+        String criado = corpo(mvc.perform(como(post("/api/v1/clientes"), admin).content(json(dados)))
                 .andExpect(status().isCreated()));
         long id = idDe(criado);
+        String documento = (String) dados.get("documento");
 
         mvc.perform(como(get("/api/v1/clientes"), admin).param("nome", "Cliente").param("ativo", "true"))
                 .andExpect(status().isOk());
@@ -48,7 +51,8 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
 
         Map<String, Object> upd = new LinkedHashMap<>();
         upd.put("nome", "Cliente Atualizado");
-        upd.put("documento", cnpjValido());
+        String cnpj = cnpjValido();
+        upd.put("documento", cnpj);
         upd.put("email_contato", emailUnico());
         mvc.perform(como(put("/api/v1/clientes/" + id), admin).content(json(upd)))
                 .andExpect(status().isOk())
@@ -59,7 +63,32 @@ class ClienteCrudIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.ativo").value(false));
 
         // motorista vê apenas identificação
-        mvc.perform(como(get("/api/v1/clientes/" + id), mot)).andExpect(status().isOk());
+        mvc.perform(como(get("/api/v1/clientes/" + id), mot)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value((int) id))
+                .andExpect(jsonPath("$.nome").value("Cliente Atualizado"))
+                .andExpect(jsonPath("$.documento").value(cnpj))
+                .andExpect(jsonPath("$.usuario_id").value(nullValue()))
+                .andExpect(jsonPath("$.telefone").value(nullValue()))
+                .andExpect(jsonPath("$.email_contato").value(nullValue()))
+                .andExpect(jsonPath("$.ativo").value(nullValue()))
+                .andExpect(jsonPath("$.criado_em").value(nullValue()))
+                .andExpect(jsonPath("$.atualizado_em").value(nullValue()));
+        mvc.perform(como(get("/api/v1/clientes"), mot).param("documento", cnpj))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value((int) id))
+                .andExpect(jsonPath("$.content[0].nome").value("Cliente Atualizado"))
+                .andExpect(jsonPath("$.content[0].documento").value(cnpj))
+                .andExpect(jsonPath("$.content[0].usuario_id").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].telefone").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].email_contato").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].ativo").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].criado_em").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].atualizado_em").value(nullValue()));
+        mvc.perform(como(get("/api/v1/clientes/" + id), admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario_id").value(org.hamcrest.Matchers.notNullValue()))
+                .andExpect(jsonPath("$.ativo").value(false))
+                .andExpect(jsonPath("$.criado_em").value(org.hamcrest.Matchers.notNullValue()));
     }
 
     @Test
