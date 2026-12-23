@@ -1,6 +1,6 @@
 # gcc188-backend
 
-API REST do sistema de gestão da cooperativa de transportes, implementada conforme o *Levantamento de Requisitos* e o *Design* de `gcc188-docs`. Consome o contrato `br.ufla.gcc188:cooperativa-api-contract` (versão atual `0.4.1`) e implementa as interfaces geradas pelo `gcc188-api-contract`.
+API REST do sistema de gestão da cooperativa de transportes, implementada conforme o *Levantamento de Requisitos* e o *Design* de `gcc188-docs`. Consome o contrato `br.ufla.gcc188:cooperativa-api-contract` (versão fixada em `gradle/libs.versions.toml`) e implementa as interfaces geradas pelo `gcc188-api-contract`.
 
 **Stack:** Java 25, Spring Boot 4.2.0, Spring Data JPA/Hibernate, Flyway, PostgreSQL 18, Spring Security com JWT em cookies (Nimbus JOSE), Jakarta Bean Validation, Testcontainers, ArchUnit e JaCoCo. Build com Gradle 9.1.0 (Kotlin DSL).
 
