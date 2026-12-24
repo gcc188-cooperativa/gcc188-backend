@@ -5,4 +5,4 @@ commit-msg:
 pre-push:
   commands:
     testes-unitarios:
-      run: ./gradlew test --tests '*Test' -x jacocoTestReport
+      run: ./gradlew unitTest -x jacocoTestReport

@@ -1,4 +1,4 @@
 app:
   auth:
     cookie-secure: false
-    jwt-secret: chave-somente-para-desenvolvimento-local-0123456789abcdef
+    # jwt-secret: fornecido por segredo (app.auth.jwt-secret) ou APP_AUTH_JWT_SECRET

@@ -79,6 +79,9 @@ jobs:
           DB_USER: cooperativa
           DB_PASSWORD: cooperativa
         run: |
+          jwt_secret="$(openssl rand -base64 48 | tr -d '\n')"
+          echo "::add-mask::${jwt_secret}"
+          export APP_AUTH_JWT_SECRET="${jwt_secret}"
           email="admin-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@cooperativa.local"
           password="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
           echo "::add-mask::${password}"

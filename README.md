@@ -15,12 +15,16 @@ export GITHUB_TOKEN="<token com read:packages>"
 docker run -d --name pg -e POSTGRES_DB=cooperativa -e POSTGRES_USER=cooperativa \
   -e POSTGRES_PASSWORD=cooperativa -p 5432:5432 postgres:18
 
+export DB_URL="jdbc:postgresql://localhost:5432/cooperativa"
+export DB_USER="cooperativa"
+export DB_PASSWORD="cooperativa"
+export APP_AUTH_JWT_SECRET="$(openssl rand -base64 48)"
 export APP_BOOTSTRAP_ADMIN_EMAIL="<e-mail do administrador>"
 export APP_BOOTSTRAP_ADMIN_PASSWORD="<senha com 12 ou mais caracteres>"
 SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
 ```
 
-No perfil `dev`, a API sobe em `http://localhost:8080`, usa cookies sem `Secure` e cria o administrador inicial somente se `app.bootstrap.admin.email` e `app.bootstrap.admin.password` (ou `APP_BOOTSTRAP_ADMIN_EMAIL`/`APP_BOOTSTRAP_ADMIN_PASSWORD`) forem definidos, com troca de senha obrigatória no primeiro acesso. Em desenvolvimento local, o `gcc188-infra` gera essas credenciais em `secrets/` com `scripts/init-env.sh`, sem credencial fixa. O Actuator fica na porta `8081` e não deve ser publicado.
+No perfil `dev`, a API sobe em `http://localhost:8080`, usa cookies sem `Secure` e exige `DB_URL`/`DB_USER`/`DB_PASSWORD` e `APP_AUTH_JWT_SECRET` (≥ 32 bytes) por ambiente. O administrador inicial só é criado se `app.bootstrap.admin.email` e `app.bootstrap.admin.password` (ou `APP_BOOTSTRAP_ADMIN_EMAIL`/`APP_BOOTSTRAP_ADMIN_PASSWORD`) forem definidos, com troca de senha obrigatória no primeiro acesso. Em desenvolvimento local, o `gcc188-infra` gera essas credenciais em `secrets/` com `scripts/init-env.sh`, sem credencial fixa. O Actuator fica na porta `8081` e não deve ser publicado.
 
 Em produção, forneça por `/run/secrets/` (`spring.config.import=optional:configtree:/run/secrets/`) ou variáveis de ambiente: `spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret` (≥ 32 bytes), `app.bootstrap.admin.email` e `app.bootstrap.admin.password`. O perfil `prod` usa cookies `Secure` e logs JSON.
 
@@ -49,11 +53,12 @@ src/test/java/br/ufla/cooperativa/   # unitários, arquitetura e integração
 
 ```bash
 npm ci                 # instala commitlint/lefthook
+./gradlew unitTest     # somente unitários e ArquiteturaTest, sem Testcontainers
 ./gradlew test         # unitários, ArquiteturaTest e integrações (Testcontainers)
 ./gradlew build        # build + testes + verificação de cobertura
 ```
 
-Os testes de integração usam Testcontainers e exigem Docker/Podman; se `DOCKER_HOST` não estiver definido, o build procura automaticamente o socket do Podman. O `check` exige 95% de instruções e linhas no JaCoCo. O `lefthook` valida `commit-msg` (commitlint) e roda os testes unitários no `pre-push`.
+Os testes de integração usam Testcontainers e exigem Docker/Podman; se `DOCKER_HOST` não estiver definido, o build procura automaticamente o socket do Podman. O `check` exige 95% de instruções e linhas no JaCoCo. O `lefthook` valida `commit-msg` (commitlint) e roda somente os testes unitários no `pre-push` (`./gradlew unitTest`, sem Testcontainers).
 
 `ArquiteturaTest` verifica A1, A2, A3, A5 e A6; `FluxoContratoIntegrationTest` cobre CA-01, CA-04, CA-05 e CA-11; `MigracaoAtualizacaoTest` valida CA-14. O CI também executa Schemathesis contra o contrato publicado (configuração em `.github/schemathesis/`).
 
