@@ -76,6 +76,18 @@ tasks.withType<Test> {
     }
 }
 
+// Testes unitários e de arquitetura, sem Testcontainers (usado no pre-push e disponível localmente).
+tasks.register<Test>("unitTest") {
+    description = "Executa somente os testes unitários e de arquitetura, sem Docker/Podman."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    filter {
+        excludeTestsMatching("*IntegrationTest")
+        excludeTestsMatching("br.ufla.cooperativa.MigracaoAtualizacaoTest")
+    }
+}
+
 tasks.jacocoTestReport {
     reports {
         xml.required.set(true)
@@ -114,7 +126,7 @@ tasks.bootBuildImage {
     // O builder padrão não traz o health-checker; ele é adicionado ao final da ordem.
     buildpacks = listOf(
         "urn:cnb:builder:paketo-buildpacks/java",
-        "docker://paketobuildpacks/health-checker:latest",
+        "docker://paketobuildpacks/health-checker:2.14.6",
     )
     environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
 }
