@@ -107,14 +107,18 @@ public class RelatorioService {
                 .despesasCooperativa(despesas).saldo(taxas.subtract(despesas));
     }
 
-    public Inadimplencia inadimplencia() {
+    /** RF-REL-03: pagamentos PREVISTO vencidos e com vencimento no período, agrupados por Cliente e Cooperado. */
+    public Inadimplencia inadimplencia(LocalDate de, LocalDate ate) {
+        if (de != null && ate != null && ate.isBefore(de))
+            throw new RequisicaoInvalidaException("data_fim deve ser igual ou posterior a data_inicio");
         LocalDate hoje = tempo.hoje();
-        List<InadimplenciaItemCliente> porCliente = repo.inadimplenciaPorCliente(hoje).stream()
+        LocalDate inicio = ini(de), fim = fim(ate);
+        List<InadimplenciaItemCliente> porCliente = repo.inadimplenciaPorCliente(hoje, inicio, fim).stream()
                 .map(r -> new InadimplenciaItemCliente()
                         .cliente(new ClienteResumo().id((Long) r[0]).nome((String) r[1]).documento((String) r[2]))
                         .quantidade(((Number) r[3]).intValue()).valorTotal(bd(r[4])))
                 .toList();
-        List<InadimplenciaItemCooperado> porCooperado = repo.inadimplenciaPorCooperado(hoje).stream()
+        List<InadimplenciaItemCooperado> porCooperado = repo.inadimplenciaPorCooperado(hoje, inicio, fim).stream()
                 .map(r -> new InadimplenciaItemCooperado()
                         .cooperado(new CooperadoResumo().id((Long) r[0]).nome((String) r[1]).matricula((String) r[2]))
                         .quantidade(((Number) r[3]).intValue()).valorTotal(bd(r[4])))

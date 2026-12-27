@@ -60,7 +60,9 @@ class RelatorioIntegrationTest extends IntegrationTestBase {
         mvc.perform(como(get("/api/v1/relatorios/resumo-financeiro"), financeiro)
                 .param("data_inicio", "2026-11-01").param("data_fim", "2026-11-30"))
                 .andExpect(status().isOk());
-        mvc.perform(como(get("/api/v1/relatorios/inadimplencia"), financeiro)).andExpect(status().isOk());
+        mvc.perform(como(get("/api/v1/relatorios/inadimplencia"), financeiro)
+                .param("data_inicio", "2026-11-01").param("data_fim", "2026-11-30"))
+                .andExpect(status().isOk());
         mvc.perform(como(get("/api/v1/painel/indicadores"), mot)).andExpect(status().isOk());
         mvc.perform(como(get("/api/v1/painel/indicadores"), financeiro)).andExpect(status().isOk());
         mvc.perform(como(get("/api/v1/painel/indicadores"), admin)).andExpect(status().isOk());
@@ -80,6 +82,67 @@ class RelatorioIntegrationTest extends IntegrationTestBase {
         mvc.perform(como(get("/api/v1/relatorios/resumo-financeiro"), financeiro)
                 .param("data_inicio", "2026-12-31").param("data_fim", "2026-01-01"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(como(get("/api/v1/relatorios/inadimplencia"), financeiro)
+                .param("data_inicio", "2026-12-31").param("data_fim", "2026-01-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void inadimplenciaFiltraPorVencimentoNoPeriodoEAgrupaPorClienteECooperado() throws Exception {
+        LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        LocalDate vencimento = hoje.minusDays(3);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("cooperado_id", coop.id());
+        m.put("cliente_id", cli.id());
+        m.put("descricao", "Frete em atraso");
+        m.put("valor_total", 1000.00);
+        m.put("modalidade", "UNICO");
+        m.put("num_parcelas", 1);
+        m.put("data_inicio", vencimento.toString());
+        m.put("taxa_tipo", "PERCENTUAL");
+        m.put("taxa_valor", 10.00);
+        long id = idDe(corpo(mvc.perform(como(post("/api/v1/contratos"), mot).content(json(m)))
+                .andExpect(status().isCreated())));
+        mvc.perform(como(post("/api/v1/contratos/" + id + "/submissao"), mot)).andExpect(status().isOk());
+        mvc.perform(como(post("/api/v1/contratos/" + id + "/aprovacao"), outroAdmin)).andExpect(status().isOk());
+
+        String data = vencimento.toString();
+        mvc.perform(como(get("/api/v1/relatorios/inadimplencia"), financeiro)
+                        .param("data_inicio", data).param("data_fim", data))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.referencia").value(hoje.toString()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.quantidade_total").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.valor_total").value(1000.0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cliente.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cliente[0].cliente.id").value(cli.id()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cliente[0].quantidade").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cliente[0].valor_total").value(1000.0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cooperado.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cooperado[0].cooperado.id").value(coop.id()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cooperado[0].quantidade").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cooperado[0].valor_total").value(1000.0));
+
+        String fora = vencimento.minusDays(1).toString();
+        mvc.perform(como(get("/api/v1/relatorios/inadimplencia"), financeiro)
+                        .param("data_inicio", fora).param("data_fim", fora))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.quantidade_total").value(0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cliente.length()").value(0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.por_cooperado.length()").value(0));
     }
 
     @Test

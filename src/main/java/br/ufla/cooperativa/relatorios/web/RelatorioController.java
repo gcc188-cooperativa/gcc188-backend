@@ -35,7 +35,7 @@ public class RelatorioController implements RelatoriosApi {
 
     @Override
     @PreAuthorize("hasAnyRole('ADMINISTRADOR','FINANCEIRO')")
-    public ResponseEntity<Inadimplencia> obterInadimplencia() {
-        return ResponseEntity.ok(service.inadimplencia());
+    public ResponseEntity<Inadimplencia> obterInadimplencia(LocalDate dataInicio, LocalDate dataFim) {
+        return ResponseEntity.ok(service.inadimplencia(dataInicio, dataFim));
     }
 }
