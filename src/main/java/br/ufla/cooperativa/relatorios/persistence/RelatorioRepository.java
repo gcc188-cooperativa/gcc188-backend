@@ -52,22 +52,24 @@ public class RelatorioRepository {
         return v == null ? BigDecimal.ZERO : v;
     }
 
-    public List<Object[]> inadimplenciaPorCliente(LocalDate hoje) {
+    public List<Object[]> inadimplenciaPorCliente(LocalDate hoje, LocalDate de, LocalDate ate) {
         return em.createQuery("""
                 select cl.id, cl.nome, cl.documento, count(p), sum(p.valorBruto)
                 from Pagamento p join p.contrato c join c.cliente cl
-                where p.status = :st and p.dataVencimento < :hoje
+                where p.status = :st and p.dataVencimento between :de and :ate and p.dataVencimento < :hoje
                 group by cl.id, cl.nome, cl.documento order by sum(p.valorBruto) desc""", Object[].class)
-                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("hoje", hoje).getResultList();
+                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("de", de).setParameter("ate", ate)
+                .setParameter("hoje", hoje).getResultList();
     }
 
-    public List<Object[]> inadimplenciaPorCooperado(LocalDate hoje) {
+    public List<Object[]> inadimplenciaPorCooperado(LocalDate hoje, LocalDate de, LocalDate ate) {
         return em.createQuery("""
                 select co.id, co.nome, co.matricula, count(p), sum(p.valorBruto)
                 from Pagamento p join p.contrato c join c.cooperado co
-                where p.status = :st and p.dataVencimento < :hoje
+                where p.status = :st and p.dataVencimento between :de and :ate and p.dataVencimento < :hoje
                 group by co.id, co.nome, co.matricula order by sum(p.valorBruto) desc""", Object[].class)
-                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("hoje", hoje).getResultList();
+                .setParameter("st", PagamentoStatus.PREVISTO).setParameter("de", de).setParameter("ate", ate)
+                .setParameter("hoje", hoje).getResultList();
     }
 
     /** coop e cli: 0 significa "todos" (ids são sempre positivos). */
